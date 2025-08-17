@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>İstanbul Puzzle Oyunu</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            overflow-x: auto;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+            gap: 20px;
+            padding: 20px;
+        }
+
+        .game-board {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .puzzle-area {
+            width: 550px;
+            height: 605px;
+            border: 3px solid #4a90e2;
+            border-radius: 10px;
+            margin: 20px auto;
+            position: relative;
+            background-size: cover;
+            background-position: center;
+            background-image: url('https://images.unsplash.com/photo-1524231757912-21f4fe3a7200?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2071&q=80');
+            opacity: 0.3;
+        }
+
+        .puzzle-area.show-hint {
+            opacity: 0.6;
+        }
+
+        .side-panel {
+            width: 350px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .controls {
+            margin-bottom: 20px;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        .control-group h3 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #4a90e2, #357abd);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            margin: 5px;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn.secondary {
+            background: linear-gradient(45deg, #6c757d, #5a6268);
+        }
+
+        .btn.success {
+            background: linear-gradient(45deg, #28a745, #218838);
+        }
+
+        .stats {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .stats div {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .stats label {
+            font-weight: 600;
+            color: #495057;
+        }
+
+        .stats span {
+            color: #007bff;
+            font-weight: bold;
+        }
+
+        .piece-tray {
+            flex: 1;
+            border: 2px dashed #dee2e6;
+            border-radius: 10px;
+            padding: 15px;
+            background: #f8f9fa;
+            overflow-y: auto;
+            max-height: 400px;
+        }
+
+        .piece-tray h3 {
+            text-align: center;
+            color: #6c757d;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+
+        .pieces-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(50px, 1fr));
+            gap: 8px;
+            justify-items: center;
+        }
+
+        .puzzle-piece {
+            width: 50px;
+            height: 55px;
+            background-size: 550px 605px;
+            background-repeat: no-repeat;
+            border: 2px solid #fff;
+            border-radius: 4px;
+            cursor: grab;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            position: relative;
+            background-image: url('https://images.unsplash.com/photo-1524231757912-21f4fe3a7200?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2071&q=80');
+        }
+
+        .puzzle-piece:hover {
+            transform: scale(1.1);
+            z-index: 100;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .puzzle-piece.dragging {
+            cursor: grabbing;
+            transform: scale(1.2) rotate(5deg);
+            z-index: 1000;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+        }
+
+        .puzzle-piece.placed {
+            position: absolute;
+            border: 1px solid rgba(255, 255, 255, 0.8);
+        }
+
+        .puzzle-piece.edge-piece {
+            box-shadow: 0 0 0 3px #ff6b6b;
+        }
+
+        .file-input {
+            width: 100%;
+            padding: 10px;
+            border: 2px dashed #dee2e6;
+            border-radius: 8px;
+            background: #f8f9fa;
+            cursor: pointer;
+            text-align: center;
+            margin-bottom: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .file-input:hover {
+            border-color: #4a90e2;
+            background: #e3f2fd;
+        }
+
+        .confetti {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        .confetti-piece {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #ff6b6b;
+            animation: confetti-fall 3s linear forwards;
+        }
+
+        @keyframes confetti-fall {
+            0% {
+                transform: translateY(-100vh) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(100vh) rotate(720deg);
+                opacity: 0;
+            }
+        }
+
+        .completion-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 400px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal-content h2 {
+            color: #28a745;
+            margin-bottom: 20px;
+            font-size: 28px;
+        }
+
+        .modal-content p {
+            color: #6c757d;
+            margin-bottom: 30px;
+            font-size: 16px;
+        }
+
+        .instructions {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-size: 12px;
+            line-height: 1.4;
+        }
+
+        .instructions strong {
+            color: #1976d2;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+                height: auto;
+            }
+            
+            .side-panel {
+                width: 100%;
+                order: -1;
+            }
+            
+            .puzzle-area {
+                width: 100%;
+                max-width: 400px;
+                height: 440px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="game-board">
+            <div class="puzzle-area" id="puzzleArea"></div>
+        </div>
+        
+        <div class="side-panel">
+            <div class="controls">
+                <div class="control-group">
+                    <h3>Oyun Kontrolleri</h3>
+                    <button class="btn" onclick="shufflePieces()">Karıştır</button>
+                    <button class="btn secondary" onclick="undoLastMove()">Geri Al</button>
+                    <button class="btn secondary" onclick="resetGame()">Sıfırla</button>
+                </div>
+                
+                <div class="control-group">
+                    <h3>Yardım</h3>
+                    <button class="btn success" onclick="toggleHint()">İpucu</button>
+                    <button class="btn" onclick="toggleEdgeFilter()">Sadece Kenarlar</button>
+                </div>
+                
+                <div class="control-group">
+                    <h3>Efektler</h3>
+                    <button class="btn" onclick="toggleConfetti()">Konfeti: <span id="confettiStatus">AÇIK</span></button>
+                </div>
+            </div>
+            
+            <div class="instructions">
+                <strong>Nasıl Oynanır:</strong><br>
+                • Parçaları sürükleyip tahtaya bırakın<br>
+                • <strong>R</strong> tuşu: Sağa döndür<br>
+                • <strong>Q</strong> tuşu: Sola döndür<br>
+                • Doğru yere yaklaştırınca otomatik yerleşir
+            </div>
+            
+            <input type="file" class="file-input" accept="image/*" onchange="uploadImage(event)" 
+                   placeholder="Kendi Resminizi Yükleyin">
+            
+            <div class="stats">
+                <div>
+                    <label>Süre:</label>
+                    <span id="timer">00:00</span>
+                </div>
+                <div>
+                    <label>Yerleştirilen:</label>
+                    <span id="placedCount">0</span> / <span id="totalPieces">99</span>
+                </div>
+                <div>
+                    <label>Kalan:</label>
+                    <span id="remainingCount">99</span>
+                </div>
+            </div>
+            
+            <div class="piece-tray">
+                <h3>Parça Tepsisi</h3>
+                <div class="pieces-container" id="piecesContainer"></div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="completion-modal" id="completionModal">
+        <div class="modal-content">
+            <h2>🎉 Tebrikler!</h2>
+            <p>Puzzle'ı başarıyla tamamladınız!</p>
+            <p>Süreniz: <span id="finalTime"></span></p>
+            <button class="btn success" onclick="closeModal()">Tamam</button>
+            <button class="btn" onclick="resetGame(); closeModal();">Yeni Oyun</button>
+        </div>
+    </div>
+
+    <script>
+        let pieces = [];
+        let placedPieces = [];
+        let gameStartTime = Date.now();
+        let timerInterval;
+        let draggedPiece = null;
+        let moveHistory = [];
+        let showHint = false;
+        let showEdgeOnly = false;
+        let confettiEnabled = true;
+        let gameCompleted = false;
+        
+        const ROWS = 11;
+        const COLS = 9;
+        const PIECE_WIDTH = 550 / COLS;
+        const PIECE_HEIGHT = 605 / ROWS;
+        
+        function initGame() {
+            createPieces();
+            shufflePieces();
+            startTimer();
+            updateStats();
+        }
+        
+        function createPieces() {
+            pieces = [];
+            const container = document.getElementById('piecesContainer');
+            container.innerHTML = '';
+            
+            for (let row = 0; row < ROWS; row++) {
+                for (let col = 0; col < COLS; col++) {
+                    const piece = {
+                        id: row * COLS + col,
+                        row: row,
+                        col: col,
+                        currentX: 0,
+                        currentY: 0,
+                        rotation: 0,
+                        placed: false,
+                        isEdge: row === 0 || row === ROWS - 1 || col === 0 || col === COLS - 1
+                    };
+                    
+                    const pieceElement = document.createElement('div');
+                    pieceElement.className = 'puzzle-piece';
+                    pieceElement.id = `piece-${piece.id}`;
+                    pieceElement.draggable = true;
+                    pieceElement.style.backgroundPosition = 
+                        `-${col * PIECE_WIDTH}px -${row * PIECE_HEIGHT}px`;
+                    
+                    if (piece.isEdge) {
+                        pieceElement.classList.add('edge-piece');
+                    }
+                    
+                    pieceElement.addEventListener('dragstart', handleDragStart);
+                    pieceElement.addEventListener('dragend', handleDragEnd);
+                    pieceElement.addEventListener('dblclick', () => rotatePiece(piece.id));
+                    
+                    container.appendChild(pieceElement);
+                    pieces.push(piece);
+                }
+            }
+            
+            setupDropZone();
+        }
+        
+        function setupDropZone() {
+            const puzzleArea = document.getElementById('puzzleArea');
+            puzzleArea.addEventListener('dragover', handleDragOver);
+            puzzleArea.addEventListener('drop', handleDrop);
+        }
+        
+        function handleDragStart(e) {
+            draggedPiece = parseInt(e.target.id.split('-')[1]);
+            e.target.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+        }
+        
+        function handleDragEnd(e) {
+            e.target.classList.remove('dragging');
+            draggedPiece = null;
+        }
+        
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+        }
+        
+        function handleDrop(e) {
+            e.preventDefault();
+            if (draggedPiece === null) return;
+            
+            const rect = e.currentTarget.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            placePiece(draggedPiece, x, y);
+        }
+        
+        function placePiece(pieceId, x, y) {
+            const piece = pieces[pieceId];
+            if (piece.placed) return;
+            
+            const targetX = piece.col * PIECE_WIDTH;
+            const targetY = piece.row * PIECE_HEIGHT;
+            
+            const snapDistance = 30;
+            
+            if (Math.abs(x - targetX) < snapDistance && Math.abs(y - targetY) < snapDistance) {
+                // Snap to correct position
+                piece.currentX = targetX;
+                piece.currentY = targetY;
+                piece.placed = true;
+                
+                const pieceElement = document.getElementById(`piece-${pieceId}`);
+                pieceElement.style.position = 'absolute';
+                pieceElement.style.left = targetX + 'px';
+                pieceElement.style.top = targetY + 'px';
+                pieceElement.style.width = PIECE_WIDTH + 'px';
+                pieceElement.style.height = PIECE_HEIGHT + 'px';
+                pieceElement.classList.add('placed');
+                pieceElement.draggable = false;
+                
+                document.getElementById('puzzleArea').appendChild(pieceElement);
+                placedPieces.push(pieceId);
+                
+                moveHistory.push({
+                    type: 'place',
+                    pieceId: pieceId,
+                    previousParent: 'piecesContainer'
+                });
+                
+                updateStats();
+                checkCompletion();
+            } else {
+                // Place at dropped position
+                piece.currentX = x - PIECE_WIDTH / 2;
+                piece.currentY = y - PIECE_HEIGHT / 2;
+                
+                const pieceElement = document.getElementById(`piece-${pieceId}`);
+                pieceElement.style.position = 'absolute';
+                pieceElement.style.left = piece.currentX + 'px';
+                pieceElement.style.top = piece.currentY + 'px';
+                pieceElement.style.width = PIECE_WIDTH + 'px';
+                pieceElement.style.height = PIECE_HEIGHT + 'px';
+                
+                document.getElementById('puzzleArea').appendChild(pieceElement);
+            }
+        }
+        
+        function rotatePiece(pieceId, direction = 1) {
+            const piece = pieces[pieceId];
+            if (piece.placed) return;
+            
+            piece.rotation = (piece.rotation + (direction * 90)) % 360;
+            const pieceElement = document.getElementById(`piece-${pieceId}`);
+            pieceElement.style.transform = `rotate(${piece.rotation}deg)`;
+        }
+        
+        function shufflePieces() {
+            const container = document.getElementById('piecesContainer');
+            const pieceElements = Array.from(container.children);
+            
+            // Fisher-Yates shuffle
+            for (let i = pieceElements.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                container.appendChild(pieceElements[j]);
+            }
+            
+            // Reset rotations
+            pieces.forEach(piece => {
+                if (!piece.placed) {
+                    piece.rotation = [0, 90, 180, 270][Math.floor(Math.random() * 4)];
+                    const pieceElement = document.getElementById(`piece-${piece.id}`);
+                    pieceElement.style.transform = `rotate(${piece.rotation}deg)`;
+                }
+            });
+        }
+        
+        function undoLastMove() {
+            if (moveHistory.length === 0) return;
+            
+            const lastMove = moveHistory.pop();
+            if (lastMove.type === 'place') {
+                const piece = pieces[lastMove.pieceId];
+                piece.placed = false;
+                piece.currentX = 0;
+                piece.currentY = 0;
+                
+                const pieceElement = document.getElementById(`piece-${lastMove.pieceId}`);
+                pieceElement.style.position = 'static';
+                pieceElement.style.left = 'auto';
+                pieceElement.style.top = 'auto';
+                pieceElement.style.width = '50px';
+                pieceElement.style.height = '55px';
+                pieceElement.classList.remove('placed');
+                pieceElement.draggable = true;
+                
+                document.getElementById('piecesContainer').appendChild(pieceElement);
+                placedPieces = placedPieces.filter(id => id !== lastMove.pieceId);
+                
+                updateStats();
+            }
+        }
+        
+        function resetGame() {
+            pieces.forEach(piece => {
+                piece.placed = false;
+                piece.currentX = 0;
+                piece.currentY = 0;
+                piece.rotation = 0;
+                
+                const pieceElement = document.getElementById(`piece-${piece.id}`);
+                pieceElement.style.position = 'static';
+                pieceElement.style.left = 'auto';
+                pieceElement.style.top = 'auto';
+                pieceElement.style.width = '50px';
+                pieceElement.style.height = '55px';
+                pieceElement.style.transform = 'none';
+                pieceElement.classList.remove('placed');
+                pieceElement.draggable = true;
+                
+                document.getElementById('piecesContainer').appendChild(pieceElement);
+            });
+            
+            placedPieces = [];
+            moveHistory = [];
+            gameStartTime = Date.now();
+            gameCompleted = false;
+            updateStats();
+            shufflePieces();
+        }
+        
+        function toggleHint() {
+            showHint = !showHint;
+            const puzzleArea = document.getElementById('puzzleArea');
+            puzzleArea.classList.toggle('show-hint', showHint);
+        }
+        
+        function toggleEdgeFilter() {
+            showEdgeOnly = !showEdgeOnly;
+            pieces.forEach(piece => {
+                const pieceElement = document.getElementById(`piece-${piece.id}`);
+                if (!piece.placed) {
+                    pieceElement.style.display = (showEdgeOnly && !piece.isEdge) ? 'none' : 'block';
+                }
+            });
+        }
+        
+        function toggleConfetti() {
+            confettiEnabled = !confettiEnabled;
+            document.getElementById('confettiStatus').textContent = confettiEnabled ? 'AÇIK' : 'KAPALI';
+        }
+        
+        function updateStats() {
+            document.getElementById('placedCount').textContent = placedPieces.length;
+            document.getElementById('remainingCount').textContent = pieces.length - placedPieces.length;
+        }
+        
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                if (!gameCompleted) {
+                    const elapsed = Math.floor((Date.now() - gameStartTime) / 1000);
+                    const minutes = Math.floor(elapsed / 60);
+                    const seconds = elapsed % 60;
+                    document.getElementById('timer').textContent = 
+                        `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                }
+            }, 1000);
+        }
+        
+        function checkCompletion() {
+            if (placedPieces.length === pieces.length) {
+                gameCompleted = true;
+                clearInterval(timerInterval);
+                
+                if (confettiEnabled) {
+                    createConfetti();
+                }
+                
+                setTimeout(() => {
+                    document.getElementById('finalTime').textContent = 
+                        document.getElementById('timer').textContent;
+                    document.getElementById('completionModal').style.display = 'flex';
+                }, 1000);
+            }
+        }
+        
+        function createConfetti() {
+            const colors = ['#ff6b6b', '#4ecdc4', '#45b7d1', '#f9ca24', '#f0932b', '#eb4d4b', '#6c5ce7'];
+            const confettiContainer = document.createElement('div');
+            confettiContainer.className = 'confetti';
+            document.body.appendChild(confettiContainer);
+            
+            for (let i = 0; i < 100; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti-piece';
+                confetti.style.left = Math.random() * 100 + '%';
+                confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.animationDelay = Math.random() * 3 + 's';
+                confetti.style.animationDuration = (Math.random() * 3 + 2) + 's';
+                confettiContainer.appendChild(confetti);
+            }
+            
+            setTimeout(() => {
+                document.body.removeChild(confettiContainer);
+            }, 5000);
+        }
+        
+        function closeModal() {
+            document.getElementById('completionModal').style.display = 'none';
+        }
+        
+        function uploadImage(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const imageUrl = e.target.result;
+                    
+                    // Update puzzle area background
+                    document.getElementById('puzzleArea').style.backgroundImage = `url(${imageUrl})`;
+                    
+                    // Update all pieces
+                    pieces.forEach(piece => {
+                        const pieceElement = document.getElementById(`piece-${piece.id}`);
+                        pieceElement.style.backgroundImage = `url(${imageUrl})`;
+                    });
+                    
+                    resetGame();
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+        
+        // Keyboard controls
+        document.addEventListener('keydown', (e) => {
+            if (draggedPiece !== null) {
+                if (e.key === 'r' || e.key === 'R') {
+                    rotatePiece(draggedPiece, 1);
+                } else if (e.key === 'q' || e.key === 'Q') {
+                    rotatePiece(draggedPiece, -1);
+                }
+            }
+        });
+        
+        // Initialize game when page loads
+        window.addEventListener('load', initGame);
+    </script>
+</body>
+</html>
