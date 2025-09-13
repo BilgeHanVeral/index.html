@@ -1,0 +1,375 @@
+{% extends "base.html" %}
+
+{% block title %}Test Oluştur - İK Test Yönetim Sistemi{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h3 mb-0">Yeni Test Oluştur</h1>
+                    <p class="text-muted mb-0">Yetkinlik değerlendirme testi hazırlayın</p>
+                </div>
+                <div>
+                    <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>Geri Dön
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <form id="testCreateForm" method="POST" class="needs-validation" novalidate>
+        <div class="row">
+            <!-- Test Information -->
+            <div class="col-lg-8">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">
+                            <i class="fas fa-info-circle me-2"></i>Test Bilgileri
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-8 mb-3">
+                                <label for="title" class="form-label">Test Başlığı *</label>
+                                <input type="text" class="form-control" id="title" name="title" required
+                                       placeholder="Ör: İnsan Kaynakları Yetkinlik Testi">
+                                <div class="invalid-feedback">Test başlığı gereklidir</div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="difficulty_level" class="form-label">Zorluk Seviyesi *</label>
+                                <select class="form-select" id="difficulty_level" name="difficulty_level" required>
+                                    <option value="">Seçiniz...</option>
+                                    <option value="beginner">Başlangıç</option>
+                                    <option value="intermediate">Orta</option>
+                                    <option value="advanced">İleri</option>
+                                    <option value="expert">Uzman</option>
+                                </select>
+                                <div class="invalid-feedback">Zorluk seviyesi seçiniz</div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="description" class="form-label">Test Açıklaması</label>
+                            <textarea class="form-control" id="description" name="description" rows="3"
+                                      placeholder="Test hakkında açıklama yazın..."></textarea>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label for="sector_id" class="form-label">Sektör *</label>
+                                <select class="form-select" id="sector_id" name="sector_id" required>
+                                    <option value="">Seçiniz...</option>
+                                    {% for sector in sectors %}
+                                        <option value="{{ sector.id }}">{{ sector.name }}</option>
+                                    {% endfor %}
+                                </select>
+                                <div class="invalid-feedback">Sektör seçiniz</div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="department_id" class="form-label">Departman *</label>
+                                <select class="form-select" id="department_id" name="department_id" required>
+                                    <option value="">Seçiniz...</option>
+                                    {% for dept in departments %}
+                                        <option value="{{ dept.id }}">{{ dept.name }}</option>
+                                    {% endfor %}
+                                </select>
+                                <div class="invalid-feedback">Departman seçiniz</div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="position_id" class="form-label">Pozisyon *</label>
+                                <select class="form-select" id="position_id" name="position_id" required>
+                                    <option value="">Önce departman seçiniz</option>
+                                </select>
+                                <div class="invalid-feedback">Pozisyon seçiniz</div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-3 mb-3">
+                                <label for="duration_minutes" class="form-label">Süre (Dakika) *</label>
+                                <input type="number" class="form-control" id="duration_minutes" name="duration_minutes" 
+                                       value="60" min="5" max="300" required>
+                                <div class="invalid-feedback">Geçerli bir süre girin</div>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label for="passing_score" class="form-label">Geçme Puanı (%)</label>
+                                <input type="number" class="form-control" id="passing_score" name="passing_score" 
+                                       value="60" min="0" max="100">
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label for="expiry_days" class="form-label">Geçerlilik (Gün)</label>
+                                <input type="number" class="form-control" id="expiry_days" name="expiry_days" 
+                                       placeholder="Süresiz" min="1" max="365">
+                                <div class="form-text">Boş bırakılırsa süresiz olur</div>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label">&nbsp;</label>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="is_public" name="is_public">
+                                    <label class="form-check-label" for="is_public">
+                                        Herkese Açık
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Questions Section -->
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                        <h6 class="m-0 font-weight-bold text-primary">
+                            <i class="fas fa-question-circle me-2"></i>Test Soruları
+                        </h6>
+                        <div>
+                            <button type="button" class="btn btn-sm btn-info me-2" id="generateQuestionsBtn">
+                                <i class="fas fa-magic me-1"></i>AI ile Üret
+                            </button>
+                            <button type="button" class="btn btn-sm btn-success" id="addQuestionBtn">
+                                <i class="fas fa-plus me-1"></i>Soru Ekle
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div id="questionsContainer">
+                            <div class="text-center py-4 text-muted">
+                                <i class="fas fa-question-circle fa-3x mb-3"></i>
+                                <h5>Henüz soru eklenmedi</h5>
+                                <p>Test için sorular eklemek üzere "Soru Ekle" butonunu kullanın</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar -->
+            <div class="col-lg-4">
+                <!-- Actions -->
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">İşlemler</h6>
+                    </div>
+                    <div class="card-body">
+                        <button type="submit" class="btn btn-primary w-100 mb-2" id="saveTestBtn">
+                            <i class="fas fa-save me-2"></i>Testi Kaydet
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary w-100 mb-2" id="previewTestBtn">
+                            <i class="fas fa-eye me-2"></i>Önizleme
+                        </button>
+                        <button type="button" class="btn btn-outline-info w-100" id="saveAsDraftBtn">
+                            <i class="fas fa-file-alt me-2"></i>Taslak Kaydet
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Test Statistics -->
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">Test İstatistikleri</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Toplam Soru:</span>
+                            <span id="totalQuestions" class="fw-bold">0</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Çoktan Seçmeli:</span>
+                            <span id="multipleChoiceCount">0</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Boşluk Doldurma:</span>
+                            <span id="fillBlankCount">0</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Evet/Hayır:</span>
+                            <span id="yesNoCount">0</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Vaka Analizi:</span>
+                            <span id="caseStudyCount">0</span>
+                        </div>
+                        <hr>
+                        <div class="d-flex justify-content-between">
+                            <span>Toplam Puan:</span>
+                            <span id="totalPoints" class="fw-bold">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Help -->
+                <div class="card shadow">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">Yardım</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <h6 class="small fw-bold">Soru Türleri:</h6>
+                            <ul class="small text-muted mb-0">
+                                <li><strong>Çoktan Seçmeli:</strong> 4 seçenekli sorular</li>
+                                <li><strong>Boşluk Doldurma:</strong> Kısa cevap</li>
+                                <li><strong>Evet/Hayır:</strong> İkili seçim</li>
+                                <li><strong>Vaka Analizi:</strong> Senaryo tabanlı</li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h6 class="small fw-bold">İpuçları:</h6>
+                            <ul class="small text-muted mb-0">
+                                <li>Her soru için açıklama ekleyin</li>
+                                <li>Zorluk seviyesine uygun sorular seçin</li>
+                                <li>Test süresini soru sayısına göre ayarlayın</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Question Modal -->
+<div class="modal fade" id="questionModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Soru Ekle/Düzenle</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="questionForm">
+                    <input type="hidden" id="questionIndex" value="">
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-8">
+                            <label for="questionText" class="form-label">Soru Metni *</label>
+                            <textarea class="form-control" id="questionText" rows="3" required 
+                                      placeholder="Sorunuzu buraya yazın..."></textarea>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="questionType" class="form-label">Soru Türü *</label>
+                            <select class="form-select" id="questionType" required>
+                                <option value="">Seçiniz...</option>
+                                <option value="multiple_choice">Çoktan Seçmeli</option>
+                                <option value="fill_blank">Boşluk Doldurma</option>
+                                <option value="yes_no">Evet/Hayır</option>
+                                <option value="case_study">Vaka Analizi</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Multiple Choice Options -->
+                    <div id="multipleChoiceOptions" style="display: none;">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="optionA" class="form-label">A) Seçeneği</label>
+                                <input type="text" class="form-control" id="optionA" placeholder="A seçeneği">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="optionB" class="form-label">B) Seçeneği</label>
+                                <input type="text" class="form-control" id="optionB" placeholder="B seçeneği">
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="optionC" class="form-label">C) Seçeneği</label>
+                                <input type="text" class="form-control" id="optionC" placeholder="C seçeneği">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="optionD" class="form-label">D) Seçeneği</label>
+                                <input type="text" class="form-control" id="optionD" placeholder="D seçeneği">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="correctAnswer" class="form-label">Doğru Cevap *</label>
+                            <input type="text" class="form-control" id="correctAnswer" required 
+                                   placeholder="Doğru cevabı girin">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="questionPoints" class="form-label">Puan</label>
+                            <input type="number" class="form-control" id="questionPoints" value="1" min="1" max="10">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="questionExplanation" class="form-label">Açıklama</label>
+                        <textarea class="form-control" id="questionExplanation" rows="2" 
+                                  placeholder="Sorunun açıklamasını yazın..."></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">İptal</button>
+                <button type="button" class="btn btn-primary" id="saveQuestionBtn">Soru Kaydet</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- AI Question Generator Modal -->
+<div class="modal fade" id="aiGeneratorModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">AI ile Soru Üretimi</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="aiGeneratorForm">
+                    <div class="mb-3">
+                        <label for="aiTopic" class="form-label">Konu/Alan *</label>
+                        <input type="text" class="form-control" id="aiTopic" required 
+                               placeholder="Ör: İnsan Kaynakları, Liderlik, İletişim">
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="aiQuestionCount" class="form-label">Soru Sayısı</label>
+                            <select class="form-select" id="aiQuestionCount">
+                                <option value="5">5 Soru</option>
+                                <option value="10" selected>10 Soru</option>
+                                <option value="15">15 Soru</option>
+                                <option value="20">20 Soru</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="aiDifficulty" class="form-label">Zorluk</label>
+                            <select class="form-select" id="aiDifficulty">
+                                <option value="beginner">Başlangıç</option>
+                                <option value="intermediate" selected>Orta</option>
+                                <option value="advanced">İleri</option>
+                                <option value="expert">Uzman</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="aiQuestionType" class="form-label">Soru Türü</label>
+                        <select class="form-select" id="aiQuestionType">
+                            <option value="multiple_choice" selected>Çoktan Seçmeli</option>
+                            <option value="fill_blank">Boşluk Doldurma</option>
+                            <option value="yes_no">Evet/Hayır</option>
+                            <option value="mixed">Karışık</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">İptal</button>
+                <button type="button" class="btn btn-primary" id="generateAIQuestionsBtn">
+                    <i class="fas fa-magic me-1"></i>Soru Üret
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/test-create.js') }}"></script>
+{% endblock %}

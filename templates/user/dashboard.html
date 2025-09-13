@@ -1,0 +1,380 @@
+{% extends "base.html" %}
+
+{% block title %}Kullanıcı Dashboard - İK Test Yönetim Sistemi{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h3 mb-0">Hoş Geldiniz, {{ current_user.full_name }}!</h1>
+                    <p class="text-muted mb-0">
+                        {% if current_user.company %}
+                            {{ current_user.company.company_name }}
+                        {% else %}
+                            Bireysel Kullanıcı
+                        {% endif %}
+                        {% if current_user.department %} - {{ current_user.department }}{% endif %}
+                    </p>
+                </div>
+                <div>
+                    <span class="badge bg-primary fs-6 px-3 py-2">
+                        {% if current_user.role.value == 'individual' %}
+                            <i class="fas fa-user me-2"></i>Bireysel
+                        {% else %}
+                            <i class="fas fa-building me-2"></i>Kurumsal
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-lg-3 col-md-6 mb-4">
+            <div class="card bg-primary text-white shadow">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="h4 mb-0">{{ available_tests|length }}</div>
+                            <div class="small">Mevcut Testler</div>
+                        </div>
+                        <i class="fas fa-clipboard-list fa-2x opacity-75"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-3 col-md-6 mb-4">
+            <div class="card bg-success text-white shadow">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="h4 mb-0">{{ user_results|length }}</div>
+                            <div class="small">Tamamlanan Testler</div>
+                        </div>
+                        <i class="fas fa-check-circle fa-2x opacity-75"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-3 col-md-6 mb-4">
+            <div class="card bg-info text-white shadow">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="h4 mb-0">
+                                {% if user_results %}
+                                    %{{ "%.0f"|format(user_results|map(attribute='percentage')|list|sum / user_results|length) }}
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </div>
+                            <div class="small">Ortalama Başarı</div>
+                        </div>
+                        <i class="fas fa-chart-line fa-2x opacity-75"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-3 col-md-6 mb-4">
+            <div class="card bg-warning text-white shadow">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="h4 mb-0">
+                                {% set high_scores = user_results|selectattr('percentage', '>=', 90)|list %}
+                                {{ high_scores|length }}
+                            </div>
+                            <div class="small">Yüksek Puan</div>
+                        </div>
+                        <i class="fas fa-trophy fa-2x opacity-75"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="row">
+        <!-- Available Tests -->
+        <div class="col-lg-8 mb-4">
+            <div class="card shadow">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-clipboard-list me-2"></i>Mevcut Testler
+                    </h6>
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-filter me-1"></i>Filtrele
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="#" data-filter="all">Tümü</a></li>
+                            <li><a class="dropdown-item" href="#" data-filter="beginner">Başlangıç</a></li>
+                            <li><a class="dropdown-item" href="#" data-filter="intermediate">Orta</a></li>
+                            <li><a class="dropdown-item" href="#" data-filter="advanced">İleri</a></li>
+                            <li><a class="dropdown-item" href="#" data-filter="expert">Uzman</a></li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="card-body">
+                    {% if available_tests %}
+                        <div class="row" id="testsContainer">
+                            {% for test in available_tests %}
+                            <div class="col-md-6 mb-3 test-card" data-difficulty="{{ test.difficulty_level.value }}">
+                                <div class="card border">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-start mb-2">
+                                            <h6 class="card-title mb-1">{{ test.title }}</h6>
+                                            <span class="badge 
+                                                {% if test.difficulty_level.value == 'beginner' %}bg-success
+                                                {% elif test.difficulty_level.value == 'intermediate' %}bg-info
+                                                {% elif test.difficulty_level.value == 'advanced' %}bg-warning
+                                                {% else %}bg-danger
+                                                {% endif %} ms-2">
+                                                {% if test.difficulty_level.value == 'beginner' %}Başlangıç
+                                                {% elif test.difficulty_level.value == 'intermediate' %}Orta
+                                                {% elif test.difficulty_level.value == 'advanced' %}İleri
+                                                {% else %}Uzman
+                                                {% endif %}
+                                            </span>
+                                        </div>
+                                        
+                                        <p class="card-text text-muted small mb-2">{{ test.description[:100] }}...</p>
+                                        
+                                        <div class="row text-muted small mb-3">
+                                            <div class="col-6">
+                                                <i class="fas fa-questions-circle me-1"></i>{{ test.total_questions }} Soru
+                                            </div>
+                                            <div class="col-6">
+                                                <i class="fas fa-clock me-1"></i>{{ test.duration_minutes }} Dakika
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div class="small text-muted">
+                                                <i class="fas fa-building me-1"></i>{{ test.department.name }}<br>
+                                                <i class="fas fa-user-tie me-1"></i>{{ test.position.name }}
+                                            </div>
+                                            
+                                            {% set user_result = user_results|selectattr('test_id', '==', test.id)|first %}
+                                            {% if user_result %}
+                                                <div class="text-center">
+                                                    <div class="badge bg-success mb-1">Tamamlandı</div>
+                                                    <div class="small">%{{ "%.0f"|format(user_result.percentage) }}</div>
+                                                    <a href="#" class="btn btn-sm btn-outline-primary">
+                                                        <i class="fas fa-eye me-1"></i>Sonuç
+                                                    </a>
+                                                </div>
+                                            {% else %}
+                                                <a href="#" class="btn btn-primary btn-sm">
+                                                    <i class="fas fa-play me-1"></i>Başla
+                                                </a>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-clipboard-list text-muted" style="font-size: 4rem;"></i>
+                            <h5 class="mt-3 text-muted">Henüz test bulunmuyor</h5>
+                            <p class="text-muted">
+                                {% if current_user.company %}
+                                    Şirketiniz henüz test oluşturmamış.
+                                {% else %}
+                                    Sisteme henüz test eklenmemiş.
+                                {% endif %}
+                            </p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Recent Results -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-chart-bar me-2"></i>Son Test Sonuçları
+                    </h6>
+                </div>
+                <div class="card-body">
+                    {% if user_results %}
+                        {% for result in user_results[:5] %}
+                        <div class="d-flex align-items-center mb-3 pb-3 border-bottom">
+                            <div class="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3
+                                {% if result.percentage >= 90 %}bg-success
+                                {% elif result.percentage >= 70 %}bg-info
+                                {% elif result.percentage >= 60 %}bg-warning
+                                {% elif result.percentage >= 50 %}bg-orange
+                                {% else %}bg-danger
+                                {% endif %}">
+                                <i class="fas fa-chart-bar text-white"></i>
+                            </div>
+                            <div class="flex-grow-1">
+                                <h6 class="mb-1 small">{{ result.test.title }}</h6>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="badge 
+                                        {% if result.percentage >= 90 %}bg-success
+                                        {% elif result.percentage >= 70 %}bg-info
+                                        {% elif result.percentage >= 60 %}bg-warning
+                                        {% elif result.percentage >= 50 %}bg-orange
+                                        {% else %}bg-danger
+                                        {% endif %}">
+                                        {{ result.competency_level }}
+                                    </span>
+                                    <small class="text-muted">%{{ "%.0f"|format(result.percentage) }}</small>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                        <a href="#" class="btn btn-sm btn-outline-primary w-100">
+                            <i class="fas fa-chart-line me-1"></i>Tüm Sonuçları Gör
+                        </a>
+                    {% else %}
+                        <p class="text-muted text-center py-3">
+                            <i class="fas fa-chart-bar text-muted mb-2" style="font-size: 2rem;"></i><br>
+                            Henüz test çözmediniz
+                        </p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Profile Info -->
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-user me-2"></i>Profil Bilgileri
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-3">
+                        <div class="avatar-lg bg-primary rounded-circle d-flex align-items-center justify-content-center mx-auto mb-2">
+                            <i class="fas fa-user text-white" style="font-size: 2rem;"></i>
+                        </div>
+                        <h6 class="mb-0">{{ current_user.full_name }}</h6>
+                        <small class="text-muted">{{ current_user.email }}</small>
+                    </div>
+                    
+                    <hr>
+                    
+                    <div class="mb-2">
+                        <strong class="small">Rol:</strong>
+                        <span class="badge bg-secondary ms-2">
+                            {% if current_user.role.value == 'individual' %}Bireysel{% else %}Çalışan{% endif %}
+                        </span>
+                    </div>
+                    
+                    {% if current_user.company %}
+                    <div class="mb-2">
+                        <strong class="small">Şirket:</strong>
+                        <div class="text-muted small">{{ current_user.company.company_name }}</div>
+                    </div>
+                    {% endif %}
+                    
+                    {% if current_user.department %}
+                    <div class="mb-2">
+                        <strong class="small">Departman:</strong>
+                        <div class="text-muted small">{{ current_user.department }}</div>
+                    </div>
+                    {% endif %}
+                    
+                    {% if current_user.position %}
+                    <div class="mb-2">
+                        <strong class="small">Pozisyon:</strong>
+                        <div class="text-muted small">{{ current_user.position }}</div>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="mb-2">
+                        <strong class="small">Kayıt Tarihi:</strong>
+                        <div class="text-muted small">{{ current_user.created_at.strftime('%d.%m.%Y') }}</div>
+                    </div>
+                    
+                    {% if current_user.last_login %}
+                    <div>
+                        <strong class="small">Son Giriş:</strong>
+                        <div class="text-muted small">{{ current_user.last_login.strftime('%d.%m.%Y %H:%M') }}</div>
+                    </div>
+                    {% endif %}
+                    
+                    <hr>
+                    
+                    <a href="#" class="btn btn-sm btn-outline-primary w-100">
+                        <i class="fas fa-edit me-1"></i>Profili Düzenle
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.avatar-sm {
+    width: 32px;
+    height: 32px;
+}
+
+.avatar-lg {
+    width: 80px;
+    height: 80px;
+}
+
+.opacity-75 {
+    opacity: 0.75;
+}
+
+.bg-orange {
+    background-color: #fd7e14 !important;
+}
+
+.test-card {
+    transition: transform 0.2s;
+}
+
+.test-card:hover {
+    transform: translateY(-2px);
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Test filtering
+    const filterLinks = document.querySelectorAll('[data-filter]');
+    const testCards = document.querySelectorAll('.test-card');
+    
+    filterLinks.forEach(link => {
+        link.addEventListener('click', function(e) {
+            e.preventDefault();
+            const filter = this.getAttribute('data-filter');
+            
+            testCards.forEach(card => {
+                if (filter === 'all' || card.getAttribute('data-difficulty') === filter) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+            
+            // Update active filter
+            filterLinks.forEach(l => l.classList.remove('active'));
+            this.classList.add('active');
+        });
+    });
+});
+</script>
+{% endblock %}

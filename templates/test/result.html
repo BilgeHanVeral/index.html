@@ -1,0 +1,484 @@
+{% extends "base.html" %}
+
+{% block title %}Test Sonucu - {{ result.test.title }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h3 mb-1">Test Sonucu</h1>
+                    <p class="text-muted mb-0">{{ result.test.title }}</p>
+                </div>
+                <div>
+                    <button onclick="window.print()" class="btn btn-outline-primary btn-sm me-2">
+                        <i class="fas fa-print me-1"></i>Yazdır
+                    </button>
+                    <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary btn-sm">
+                        <i class="fas fa-arrow-left me-1"></i>Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Result Summary -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-bar me-2"></i>Test Sonucu Özeti
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-lg-2 col-md-4 col-6 mb-3">
+                            <div class="result-stat">
+                                <h2 class="text-primary mb-0">%{{ "%.0f"|format(result.percentage) }}</h2>
+                                <small class="text-muted">Başarı Oranı</small>
+                            </div>
+                        </div>
+                        <div class="col-lg-2 col-md-4 col-6 mb-3">
+                            <div class="result-stat">
+                                <h2 class="text-success mb-0">{{ result.correct_answers }}</h2>
+                                <small class="text-muted">Doğru Cevap</small>
+                            </div>
+                        </div>
+                        <div class="col-lg-2 col-md-4 col-6 mb-3">
+                            <div class="result-stat">
+                                <h2 class="text-danger mb-0">{{ result.total_questions - result.correct_answers }}</h2>
+                                <small class="text-muted">Yanlış Cevap</small>
+                            </div>
+                        </div>
+                        <div class="col-lg-2 col-md-4 col-6 mb-3">
+                            <div class="result-stat">
+                                <h2 class="text-info mb-0">{{ result.score }}</h2>
+                                <small class="text-muted">Toplam Puan</small>
+                            </div>
+                        </div>
+                        <div class="col-lg-2 col-md-4 col-6 mb-3">
+                            <div class="result-stat">
+                                <h2 class="text-warning mb-0">{{ result.time_taken_minutes or 'N/A' }}</h2>
+                                <small class="text-muted">Süre (dk)</small>
+                            </div>
+                        </div>
+                        <div class="col-lg-2 col-md-4 col-6 mb-3">
+                            <div class="result-stat">
+                                <h2 class="mb-0">
+                                    <span class="badge 
+                                        {% if result.percentage >= 90 %}bg-success
+                                        {% elif result.percentage >= 70 %}bg-info
+                                        {% elif result.percentage >= 60 %}bg-warning
+                                        {% elif result.percentage >= 50 %}bg-orange
+                                        {% else %}bg-danger
+                                        {% endif %} fs-6">
+                                        {{ result.competency_level }}
+                                    </span>
+                                </h2>
+                                <small class="text-muted">Yetkinlik Seviyesi</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Progress Bar -->
+                    <div class="mt-4">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="fw-bold">Genel Performans</span>
+                            <span class="fw-bold">%{{ "%.1f"|format(result.percentage) }}</span>
+                        </div>
+                        <div class="progress" style="height: 15px;">
+                            <div class="progress-bar 
+                                {% if result.percentage >= 90 %}bg-success
+                                {% elif result.percentage >= 70 %}bg-info
+                                {% elif result.percentage >= 60 %}bg-warning
+                                {% elif result.percentage >= 50 %}bg-orange
+                                {% else %}bg-danger
+                                {% endif %}" 
+                                style="width: {{ result.percentage }}%">
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-between mt-1">
+                            <small class="text-muted">0%</small>
+                            {% if result.test.passing_score %}
+                                <small class="text-muted">Geçme: {{ result.test.passing_score }}%</small>
+                            {% endif %}
+                            <small class="text-muted">100%</small>
+                        </div>
+                    </div>
+                    
+                    <!-- Pass/Fail Status -->
+                    <div class="text-center mt-4">
+                        {% if result.percentage >= result.test.passing_score %}
+                            <div class="alert alert-success d-inline-block">
+                                <i class="fas fa-check-circle fa-2x mb-2"></i>
+                                <h5 class="mb-0">TEBRİKLER!</h5>
+                                <p class="mb-0">Testi başarıyla geçtiniz</p>
+                            </div>
+                        {% else %}
+                            <div class="alert alert-danger d-inline-block">
+                                <i class="fas fa-times-circle fa-2x mb-2"></i>
+                                <h5 class="mb-0">BAŞARISIZ</h5>
+                                <p class="mb-0">Geçme puanına ulaşamadınız ({{ result.test.passing_score }}%)</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Test Information -->
+    <div class="row mb-4">
+        <div class="col-lg-6">
+            <div class="card shadow h-100">
+                <div class="card-header">
+                    <h6 class="mb-0">
+                        <i class="fas fa-info-circle me-2"></i>Test Bilgileri
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-6 mb-2">
+                            <strong>Test:</strong>
+                            <div class="text-muted">{{ result.test.title }}</div>
+                        </div>
+                        <div class="col-6 mb-2">
+                            <strong>Sektör:</strong>
+                            <div class="text-muted">{{ result.test.sector.name }}</div>
+                        </div>
+                        <div class="col-6 mb-2">
+                            <strong>Departman:</strong>
+                            <div class="text-muted">{{ result.test.department.name }}</div>
+                        </div>
+                        <div class="col-6 mb-2">
+                            <strong>Pozisyon:</strong>
+                            <div class="text-muted">{{ result.test.position.name }}</div>
+                        </div>
+                        <div class="col-6 mb-2">
+                            <strong>Zorluk:</strong>
+                            <span class="badge 
+                                {% if result.test.difficulty_level.value == 'beginner' %}bg-success
+                                {% elif result.test.difficulty_level.value == 'intermediate' %}bg-warning
+                                {% elif result.test.difficulty_level.value == 'advanced' %}bg-orange
+                                {% else %}bg-danger
+                                {% endif %}">
+                                {% if result.test.difficulty_level.value == 'beginner' %}Başlangıç
+                                {% elif result.test.difficulty_level.value == 'intermediate' %}Orta
+                                {% elif result.test.difficulty_level.value == 'advanced' %}İleri
+                                {% else %}Uzman
+                                {% endif %}
+                            </span>
+                        </div>
+                        <div class="col-6 mb-2">
+                            <strong>Süre Limiti:</strong>
+                            <div class="text-muted">{{ result.test.duration_minutes }} dakika</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-6">
+            <div class="card shadow h-100">
+                <div class="card-header">
+                    <h6 class="mb-0">
+                        <i class="fas fa-user me-2"></i>Katılımcı Bilgileri
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-6 mb-2">
+                            <strong>Ad Soyad:</strong>
+                            <div class="text-muted">{{ result.user.full_name }}</div>
+                        </div>
+                        <div class="col-6 mb-2">
+                            <strong>E-posta:</strong>
+                            <div class="text-muted">{{ result.user.email }}</div>
+                        </div>
+                        {% if result.user.company %}
+                        <div class="col-6 mb-2">
+                            <strong>Şirket:</strong>
+                            <div class="text-muted">{{ result.user.company.company_name }}</div>
+                        </div>
+                        {% endif %}
+                        {% if result.user.department %}
+                        <div class="col-6 mb-2">
+                            <strong>Departman:</strong>
+                            <div class="text-muted">{{ result.user.department }}</div>
+                        </div>
+                        {% endif %}
+                        <div class="col-6 mb-2">
+                            <strong>Test Tarihi:</strong>
+                            <div class="text-muted">{{ result.completed_at.strftime('%d.%m.%Y') }}</div>
+                        </div>
+                        <div class="col-6 mb-2">
+                            <strong>Test Saati:</strong>
+                            <div class="text-muted">{{ result.completed_at.strftime('%H:%M') }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detailed Results -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0">
+                        <i class="fas fa-list me-2"></i>Detaylı Sonuçlar
+                    </h6>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="showCorrectAnswers">
+                        <label class="form-check-label" for="showCorrectAnswers">
+                            Doğru cevapları göster
+                        </label>
+                    </div>
+                </div>
+                <div class="card-body">
+                    {% for question in questions %}
+                    {% set user_answer = user_answers.get(question.id|string, '') %}
+                    {% set is_correct = user_answer|string|lower == question.correct_answer|string|lower %}
+                    
+                    <div class="question-result mb-4 pb-3 border-bottom">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div class="flex-grow-1">
+                                <h6 class="mb-1">
+                                    <span class="badge bg-primary me-2">{{ loop.index }}</span>
+                                    {{ question.question_text }}
+                                </h6>
+                                <div class="d-flex flex-wrap gap-2 mb-2">
+                                    <span class="badge bg-secondary">
+                                        {% if question.question_type.value == 'multiple_choice' %}Çoktan Seçmeli
+                                        {% elif question.question_type.value == 'fill_blank' %}Boşluk Doldurma
+                                        {% elif question.question_type.value == 'yes_no' %}Evet/Hayır
+                                        {% else %}Vaka Analizi
+                                        {% endif %}
+                                    </span>
+                                    <span class="badge bg-info">{{ question.points }} Puan</span>
+                                </div>
+                            </div>
+                            <div class="text-end">
+                                {% if is_correct %}
+                                    <span class="badge bg-success fs-6">
+                                        <i class="fas fa-check me-1"></i>Doğru
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-danger fs-6">
+                                        <i class="fas fa-times me-1"></i>Yanlış
+                                    </span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <!-- Multiple Choice Options -->
+                        {% if question.question_type.value == 'multiple_choice' and question.options %}
+                            {% set options = question.options|from_json %}
+                            <div class="row mb-3">
+                                {% for key, value in options.items() %}
+                                <div class="col-md-6 mb-1">
+                                    <div class="p-2 rounded 
+                                        {% if key == user_answer %}
+                                            {% if is_correct %}bg-success bg-opacity-10 border border-success
+                                            {% else %}bg-danger bg-opacity-10 border border-danger
+                                            {% endif %}
+                                        {% elif key == question.correct_answer %}bg-light border border-success d-none correct-answer
+                                        {% else %}bg-light
+                                        {% endif %}">
+                                        <strong>{{ key }})</strong> {{ value }}
+                                        {% if key == user_answer %}
+                                            <i class="fas fa-arrow-left text-primary ms-1" title="Sizin cevabınız"></i>
+                                        {% endif %}
+                                        {% if key == question.correct_answer %}
+                                            <i class="fas fa-check text-success ms-1 correct-answer d-none" title="Doğru cevap"></i>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <!-- Text/Case Study Answer -->
+                            <div class="mb-3">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <strong>Sizin Cevabınız:</strong>
+                                        <div class="p-2 rounded border 
+                                            {% if is_correct %}bg-success bg-opacity-10 border-success
+                                            {% else %}bg-danger bg-opacity-10 border-danger
+                                            {% endif %}">
+                                            {{ user_answer or 'Cevaplanmamış' }}
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6 correct-answer d-none">
+                                        <strong>Doğru Cevap:</strong>
+                                        <div class="p-2 rounded border border-success bg-success bg-opacity-10">
+                                            {{ question.correct_answer }}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endif %}
+                        
+                        <!-- Explanation -->
+                        {% if question.explanation %}
+                            <div class="alert alert-info correct-answer d-none">
+                                <i class="fas fa-info-circle me-2"></i>
+                                <strong>Açıklama:</strong> {{ question.explanation }}
+                            </div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Performance Analysis -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card shadow">
+                <div class="card-header">
+                    <h6 class="mb-0">
+                        <i class="fas fa-chart-line me-2"></i>Performans Analizi ve Öneriler
+                    </h6>
+                </div>
+                <div class="card-body">
+                    {% if result.percentage >= 90 %}
+                        <div class="alert alert-success">
+                            <h6><i class="fas fa-star me-2"></i>Mükemmel Performans!</h6>
+                            <p class="mb-0">
+                                Tebrikler! Bu alanda çok yüksek yetkinlik gösterdiniz. 
+                                Bu bilgi ve becerilerinizi başkalarıyla paylaşarak mentor rolü üstlenebilir, 
+                                daha ileri seviye projelerde yer alabilirsiniz.
+                            </p>
+                        </div>
+                    {% elif result.percentage >= 70 %}
+                        <div class="alert alert-info">
+                            <h6><i class="fas fa-thumbs-up me-2"></i>İyi Performans</h6>
+                            <p class="mb-0">
+                                Bu alanda yetkin seviyedesiniz. Belirli konularda daha fazla pratik yaparak 
+                                kendinizi geliştirebilir, uzman seviyesine ulaşabilirsiniz.
+                            </p>
+                        </div>
+                    {% elif result.percentage >= 60 %}
+                        <div class="alert alert-warning">
+                            <h6><i class="fas fa-exclamation-triangle me-2"></i>Ortalama Performans</h6>
+                            <p class="mb-0">
+                                Temel konularda bilgi sahibisiniz ancak bazı alanlarda gelişime ihtiyacınız var. 
+                                Ek eğitimler ve pratik çalışmalarla kendinizi geliştirebilirsiniz.
+                            </p>
+                        </div>
+                    {% else %}
+                        <div class="alert alert-danger">
+                            <h6><i class="fas fa-exclamation-circle me-2"></i>Gelişim Gerekli</h6>
+                            <p class="mb-0">
+                                Bu alanda temel bilgileri güçlendirmeniz önerilir. 
+                                Kapsamlı eğitim programlarına katılarak kendinizi geliştirmelisiniz.
+                            </p>
+                        </div>
+                    {% endif %}
+                    
+                    <div class="row mt-3">
+                        <div class="col-md-6">
+                            <h6>Güçlü Yönler:</h6>
+                            <ul class="list-unstyled">
+                                {% if result.correct_answers > result.total_questions * 0.7 %}
+                                    <li><i class="fas fa-check text-success me-2"></i>Genel konu hakimiyeti</li>
+                                {% endif %}
+                                {% if result.time_taken_minutes and result.time_taken_minutes < result.test.duration_minutes * 0.8 %}
+                                    <li><i class="fas fa-check text-success me-2"></i>Hızlı problem çözme</li>
+                                {% endif %}
+                                {% if result.percentage >= result.test.passing_score %}
+                                    <li><i class="fas fa-check text-success me-2"></i>Hedef başarı seviyesine ulaşma</li>
+                                {% endif %}
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>Gelişim Alanları:</h6>
+                            <ul class="list-unstyled">
+                                {% if result.correct_answers < result.total_questions * 0.5 %}
+                                    <li><i class="fas fa-arrow-up text-info me-2"></i>Temel kavramları güçlendirme</li>
+                                {% endif %}
+                                {% if result.percentage < result.test.passing_score %}
+                                    <li><i class="fas fa-arrow-up text-info me-2"></i>Hedef başarı seviyesine ulaşma</li>
+                                {% endif %}
+                                {% if result.correct_answers < result.total_questions * 0.8 %}
+                                    <li><i class="fas fa-arrow-up text-info me-2"></i>Detay bilgi düzeyini artırma</li>
+                                {% endif %}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Toggle correct answers visibility
+    const toggleSwitch = document.getElementById('showCorrectAnswers');
+    const correctAnswerElements = document.querySelectorAll('.correct-answer');
+    
+    toggleSwitch.addEventListener('change', function() {
+        correctAnswerElements.forEach(element => {
+            if (this.checked) {
+                element.classList.remove('d-none');
+            } else {
+                element.classList.add('d-none');
+            }
+        });
+    });
+});
+</script>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.result-stat {
+    padding: 1rem 0;
+}
+
+.result-stat h2 {
+    font-size: 2.5rem;
+    font-weight: 700;
+}
+
+.bg-orange {
+    background-color: #fd7e14 !important;
+}
+
+.question-result {
+    transition: all 0.3s ease;
+}
+
+.question-result:hover {
+    background-color: #f8f9fa;
+    border-radius: 0.5rem;
+    padding: 1rem !important;
+    margin: -1rem !important;
+    margin-bottom: 0.5rem !important;
+}
+
+@media print {
+    .btn, .form-check {
+        display: none !important;
+    }
+    
+    .correct-answer {
+        display: block !important;
+    }
+    
+    .card {
+        border: 1px solid #dee2e6 !important;
+        box-shadow: none !important;
+    }
+}
+</style>
+{% endblock %}
