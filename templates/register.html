@@ -1,0 +1,318 @@
+{% extends "base.html" %}
+
+{% block title %}Kayıt Ol - İK Test Yönetim Sistemi{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="card shadow border-0">
+                    <div class="card-body p-5">
+                        <div class="text-center mb-4">
+                            <i class="fas fa-user-plus text-primary mb-3" style="font-size: 3rem;"></i>
+                            <h2 class="fw-bold">Kayıt Ol</h2>
+                            <p class="text-muted">Yeni hesap oluşturun</p>
+                        </div>
+
+                        <!-- Registration Type Selection -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <div class="btn-group w-100" role="group">
+                                    <input type="radio" class="btn-check" name="user_type" id="corporate" value="corporate" checked>
+                                    <label class="btn btn-outline-primary py-3" for="corporate">
+                                        <i class="fas fa-building me-2"></i>
+                                        <div>
+                                            <strong>Kurumsal Kayıt</strong>
+                                            <br><small>Şirket yöneticileri için</small>
+                                        </div>
+                                    </label>
+
+                                    <input type="radio" class="btn-check" name="user_type" id="individual" value="individual">
+                                    <label class="btn btn-outline-primary py-3" for="individual">
+                                        <i class="fas fa-user me-2"></i>
+                                        <div>
+                                            <strong>Bireysel Kayıt</strong>
+                                            <br><small>Kişisel gelişim için</small>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <form id="registerForm" method="POST">
+                            <input type="hidden" name="user_type" id="selectedUserType" value="corporate">
+                            
+                            <!-- Common Fields -->
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="full_name" class="form-label">Ad Soyad *</label>
+                                    <input type="text" class="form-control" id="full_name" name="full_name" required>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="username" class="form-label">Kullanıcı Adı *</label>
+                                    <input type="text" class="form-control" id="username" name="username" required>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="email" class="form-label">E-posta *</label>
+                                    <input type="email" class="form-control" id="email" name="email" required>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="password" class="form-label">Şifre *</label>
+                                    <div class="input-group">
+                                        <input type="password" class="form-control" id="password" name="password" required>
+                                        <button class="btn btn-outline-secondary" type="button" id="togglePassword">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Corporate Fields -->
+                            <div id="corporateFields">
+                                <hr class="my-4">
+                                <h5 class="mb-3"><i class="fas fa-building text-primary me-2"></i>Şirket Bilgileri</h5>
+                                
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="company_name" class="form-label">Şirket Unvanı *</label>
+                                        <input type="text" class="form-control" id="company_name" name="company_name">
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label for="sector" class="form-label">Sektör *</label>
+                                        <select class="form-select" id="sector" name="sector">
+                                            <option value="">Seçiniz...</option>
+                                            {% for sector in sectors %}
+                                                <option value="{{ sector.name }}">{{ sector.name }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="department" class="form-label">Departman *</label>
+                                        <select class="form-select" id="department" name="department">
+                                            <option value="">Seçiniz...</option>
+                                            {% for dept in departments %}
+                                                <option value="{{ dept.name }}">{{ dept.name }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label for="position" class="form-label">Pozisyon</label>
+                                        <input type="text" class="form-control" id="position" name="position" placeholder="Ör: İK Müdürü">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Individual Fields -->
+                            <div id="individualFields" style="display: none;">
+                                <hr class="my-4">
+                                <h5 class="mb-3"><i class="fas fa-user text-primary me-2"></i>Kişisel Bilgiler</h5>
+                                
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="individual_department" class="form-label">Departman</label>
+                                        <select class="form-select" id="individual_department" name="department">
+                                            <option value="">Seçiniz...</option>
+                                            {% for dept in departments %}
+                                                <option value="{{ dept.name }}">{{ dept.name }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label for="individual_position" class="form-label">Pozisyon</label>
+                                        <input type="text" class="form-control" id="individual_position" name="position" placeholder="Mevcut pozisyonunuz">
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="company_code" class="form-label">Şirket Kodu (Opsiyonel)</label>
+                                    <input type="text" class="form-control" id="company_code" name="company_code" placeholder="Şirketiniz tarafından verilen kod">
+                                    <div class="form-text">Şirketiniz size bir kod verdiyse buraya girin. Boş bırakabilirsiniz.</div>
+                                </div>
+                            </div>
+
+                            <div class="mb-3 form-check">
+                                <input type="checkbox" class="form-check-input" id="terms" required>
+                                <label class="form-check-label" for="terms">
+                                    <a href="#" class="text-decoration-none">Kullanım Koşulları</a> ve 
+                                    <a href="#" class="text-decoration-none">Gizlilik Politikası</a>'nı kabul ediyorum *
+                                </label>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary w-100 py-3 mb-3" id="registerBtn">
+                                <i class="fas fa-user-plus me-2"></i>Kayıt Ol
+                            </button>
+                        </form>
+
+                        <div class="text-center">
+                            <p class="mb-0">
+                                Zaten hesabınız var mı? 
+                                <a href="{{ url_for('login') }}" class="text-decoration-none fw-bold">
+                                    Giriş Yap
+                                </a>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const corporateRadio = document.getElementById('corporate');
+    const individualRadio = document.getElementById('individual');
+    const corporateFields = document.getElementById('corporateFields');
+    const individualFields = document.getElementById('individualFields');
+    const selectedUserType = document.getElementById('selectedUserType');
+    const registerForm = document.getElementById('registerForm');
+    const registerBtn = document.getElementById('registerBtn');
+    const togglePassword = document.getElementById('togglePassword');
+    const passwordField = document.getElementById('password');
+
+    // User type selection
+    function toggleUserType() {
+        if (corporateRadio.checked) {
+            corporateFields.style.display = 'block';
+            individualFields.style.display = 'none';
+            selectedUserType.value = 'corporate';
+            
+            // Make corporate fields required
+            document.getElementById('company_name').required = true;
+            document.getElementById('sector').required = true;
+            document.getElementById('department').required = true;
+        } else {
+            corporateFields.style.display = 'none';
+            individualFields.style.display = 'block';
+            selectedUserType.value = 'individual';
+            
+            // Remove required from corporate fields
+            document.getElementById('company_name').required = false;
+            document.getElementById('sector').required = false;
+            document.getElementById('department').required = false;
+        }
+    }
+
+    corporateRadio.addEventListener('change', toggleUserType);
+    individualRadio.addEventListener('change', toggleUserType);
+
+    // Password toggle
+    togglePassword.addEventListener('click', function() {
+        const type = passwordField.getAttribute('type') === 'password' ? 'text' : 'password';
+        passwordField.setAttribute('type', type);
+        
+        const icon = this.querySelector('i');
+        if (type === 'password') {
+            icon.classList.remove('fa-eye-slash');
+            icon.classList.add('fa-eye');
+        } else {
+            icon.classList.remove('fa-eye');
+            icon.classList.add('fa-eye-slash');
+        }
+    });
+
+    // Form validation
+    function validateForm() {
+        const requiredFields = registerForm.querySelectorAll('[required]');
+        let isValid = true;
+        
+        requiredFields.forEach(field => {
+            if (!field.value.trim()) {
+                field.classList.add('is-invalid');
+                isValid = false;
+            } else {
+                field.classList.remove('is-invalid');
+            }
+        });
+        
+        // Email validation
+        const email = document.getElementById('email');
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(email.value)) {
+            email.classList.add('is-invalid');
+            isValid = false;
+        }
+        
+        // Password validation
+        const password = document.getElementById('password');
+        if (password.value.length < 6) {
+            password.classList.add('is-invalid');
+            showAlert('Şifre en az 6 karakter olmalıdır.', 'danger');
+            isValid = false;
+        }
+        
+        return isValid;
+    }
+
+    // Form submission
+    registerForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        if (!validateForm()) {
+            return;
+        }
+        
+        // Disable button and show loading
+        registerBtn.disabled = true;
+        registerBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Kayıt oluşturuluyor...';
+        
+        const formData = new FormData(this);
+        
+        fetch(this.action, {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.error) {
+                showAlert(data.error, 'danger');
+            } else {
+                showAlert(data.message, 'success');
+                setTimeout(() => {
+                    window.location.href = data.redirect;
+                }, 2000);
+            }
+        })
+        .catch(error => {
+            showAlert('Bir hata oluştu. Lütfen tekrar deneyin.', 'danger');
+        })
+        .finally(() => {
+            // Re-enable button
+            registerBtn.disabled = false;
+            registerBtn.innerHTML = '<i class="fas fa-user-plus me-2"></i>Kayıt Ol';
+        });
+    });
+
+    // Initialize
+    toggleUserType();
+});
+
+function showAlert(message, type) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type} alert-dismissible fade show`;
+    alertDiv.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    const container = document.querySelector('.container');
+    container.insertBefore(alertDiv, container.firstChild);
+    
+    // Auto dismiss after 5 seconds
+    setTimeout(() => {
+        if (alertDiv.parentNode) {
+            alertDiv.remove();
+        }
+    }, 5000);
+}
+</script>
+{% endblock %}

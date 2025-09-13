@@ -1,0 +1,345 @@
+{% extends "base.html" %}
+
+{% block title %}Kurumsal Dashboard - İK Test Yönetim Sistemi{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h3 mb-0">Kurumsal Dashboard</h1>
+                    <p class="text-muted mb-0">{{ current_user.company.company_name }} - Yönetim Paneli</p>
+                </div>
+                <div>
+                    <a href="#" class="btn btn-primary me-2">
+                        <i class="fas fa-plus me-2"></i>Yeni Test
+                    </a>
+                    <a href="#" class="btn btn-outline-primary">
+                        <i class="fas fa-user-plus me-2"></i>Kullanıcı Ekle
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                Şirket Kullanıcıları
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ company_users }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-users fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                Oluşturulan Testler
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ company_tests }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-clipboard-list fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-info shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                Test Sonuçları
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ company_results }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-chart-bar fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                Bu Ay Tamamlanan
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                {{ recent_results|length }}
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-calendar-check fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Content Row -->
+    <div class="row">
+        <!-- Recent Tests -->
+        <div class="col-lg-8 mb-4">
+            <div class="card shadow">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                    <h6 class="m-0 font-weight-bold text-primary">Son Oluşturulan Testler</h6>
+                    <a href="#" class="btn btn-sm btn-primary">Tümünü Gör</a>
+                </div>
+                <div class="card-body">
+                    {% if recent_tests %}
+                        <div class="table-responsive">
+                            <table class="table table-bordered">
+                                <thead>
+                                    <tr>
+                                        <th>Test Adı</th>
+                                        <th>Departman</th>
+                                        <th>Pozisyon</th>
+                                        <th>Soru Sayısı</th>
+                                        <th>Süre</th>
+                                        <th>Durum</th>
+                                        <th>Tarih</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for test in recent_tests %}
+                                    <tr>
+                                        <td>
+                                            <a href="#" class="text-decoration-none">{{ test.title }}</a>
+                                        </td>
+                                        <td>{{ test.department.name }}</td>
+                                        <td>{{ test.position.name }}</td>
+                                        <td>{{ test.total_questions }}</td>
+                                        <td>{{ test.duration_minutes }} dk</td>
+                                        <td>
+                                            <span class="badge bg-{{ 'success' if test.is_active else 'danger' }}">
+                                                {{ 'Aktif' if test.is_active else 'Pasif' }}
+                                            </span>
+                                        </td>
+                                        <td>{{ test.created_at.strftime('%d.%m.%Y') }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-muted text-center py-4">
+                            Henüz test oluşturmadınız. 
+                            <a href="#" class="text-decoration-none">İlk testinizi oluşturun</a>
+                        </p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="col-lg-4 mb-4">
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Hızlı İşlemler</h6>
+                </div>
+                <div class="card-body">
+                    <div class="list-group list-group-flush">
+                        <a href="#" class="list-group-item list-group-item-action border-0 px-0">
+                            <i class="fas fa-plus text-primary me-3"></i>
+                            Yeni Test Oluştur
+                        </a>
+                        <a href="#" class="list-group-item list-group-item-action border-0 px-0">
+                            <i class="fas fa-user-plus text-success me-3"></i>
+                            Çalışan Ekle
+                        </a>
+                        <a href="#" class="list-group-item list-group-item-action border-0 px-0">
+                            <i class="fas fa-library text-info me-3"></i>
+                            Test Kütüphanesi
+                        </a>
+                        <a href="#" class="list-group-item list-group-item-action border-0 px-0">
+                            <i class="fas fa-chart-line text-warning me-3"></i>
+                            Performans Raporları
+                        </a>
+                        <a href="#" class="list-group-item list-group-item-action border-0 px-0">
+                            <i class="fas fa-cog text-secondary me-3"></i>
+                            Şirket Ayarları
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Company Info -->
+            <div class="card shadow mt-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Şirket Bilgileri</h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <strong>Şirket Adı:</strong>
+                        <p class="mb-0 text-muted">{{ current_user.company.company_name }}</p>
+                    </div>
+                    <div class="mb-3">
+                        <strong>Sektör:</strong>
+                        <p class="mb-0 text-muted">{{ current_user.company.sector }}</p>
+                    </div>
+                    <div class="mb-3">
+                        <strong>Departman:</strong>
+                        <p class="mb-0 text-muted">{{ current_user.company.department }}</p>
+                    </div>
+                    <div>
+                        <strong>Kayıt Tarihi:</strong>
+                        <p class="mb-0 text-muted">{{ current_user.company.created_at.strftime('%d.%m.%Y') }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Test Results -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                    <h6 class="m-0 font-weight-bold text-primary">Son Test Sonuçları</h6>
+                    <a href="#" class="btn btn-sm btn-primary">Detaylı Rapor</a>
+                </div>
+                <div class="card-body">
+                    {% if recent_results %}
+                        <div class="table-responsive">
+                            <table class="table table-bordered">
+                                <thead>
+                                    <tr>
+                                        <th>Kullanıcı</th>
+                                        <th>Test</th>
+                                        <th>Puan</th>
+                                        <th>Yüzde</th>
+                                        <th>Yetkinlik</th>
+                                        <th>Süre</th>
+                                        <th>Tarih</th>
+                                        <th>İşlem</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for result in recent_results %}
+                                    <tr>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <div class="avatar-sm bg-primary rounded-circle d-flex align-items-center justify-content-center me-2">
+                                                    <i class="fas fa-user text-white small"></i>
+                                                </div>
+                                                <div>
+                                                    <div class="fw-bold">{{ result.user.full_name }}</div>
+                                                    <small class="text-muted">{{ result.user.email }}</small>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>{{ result.test.title }}</td>
+                                        <td>{{ result.score }}</td>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <span class="me-2">%{{ "%.1f"|format(result.percentage) }}</span>
+                                                <div class="progress flex-grow-1" style="height: 6px;">
+                                                    <div class="progress-bar 
+                                                        {% if result.percentage >= 90 %}bg-success
+                                                        {% elif result.percentage >= 70 %}bg-info
+                                                        {% elif result.percentage >= 60 %}bg-warning
+                                                        {% elif result.percentage >= 50 %}bg-orange
+                                                        {% else %}bg-danger
+                                                        {% endif %}" 
+                                                        style="width: {{ result.percentage }}%"></div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <span class="badge 
+                                                {% if result.percentage >= 90 %}bg-success
+                                                {% elif result.percentage >= 70 %}bg-info
+                                                {% elif result.percentage >= 60 %}bg-warning
+                                                {% elif result.percentage >= 50 %}bg-orange
+                                                {% else %}bg-danger
+                                                {% endif %}">
+                                                {{ result.competency_level }}
+                                            </span>
+                                        </td>
+                                        <td>{{ result.time_taken_minutes or 'N/A' }} dk</td>
+                                        <td>{{ result.completed_at.strftime('%d.%m.%Y %H:%M') }}</td>
+                                        <td>
+                                            <a href="#" class="btn btn-sm btn-outline-primary">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-muted text-center py-4">Henüz test sonucu bulunmuyor.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.border-left-primary {
+    border-left: 0.25rem solid #4e73df !important;
+}
+
+.border-left-success {
+    border-left: 0.25rem solid #1cc88a !important;
+}
+
+.border-left-info {
+    border-left: 0.25rem solid #36b9cc !important;
+}
+
+.border-left-warning {
+    border-left: 0.25rem solid #f6c23e !important;
+}
+
+.text-gray-800 {
+    color: #5a5c69 !important;
+}
+
+.text-gray-300 {
+    color: #dddfeb !important;
+}
+
+.avatar-sm {
+    width: 32px;
+    height: 32px;
+}
+
+.bg-orange {
+    background-color: #fd7e14 !important;
+}
+
+.progress {
+    height: 6px;
+}
+</style>
+{% endblock %}

@@ -1,0 +1,361 @@
+{% extends "base.html" %}
+
+{% block title %}{{ test.title }} - İK Test Yönetim Sistemi{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <h1 class="h3 mb-2">{{ test.title }}</h1>
+                    <div class="d-flex flex-wrap gap-2 mb-2">
+                        <span class="badge bg-primary">{{ test.sector.name }}</span>
+                        <span class="badge bg-secondary">{{ test.department.name }}</span>
+                        <span class="badge bg-info">{{ test.position.name }}</span>
+                        <span class="badge 
+                            {% if test.difficulty_level.value == 'beginner' %}bg-success
+                            {% elif test.difficulty_level.value == 'intermediate' %}bg-warning
+                            {% elif test.difficulty_level.value == 'advanced' %}bg-orange
+                            {% else %}bg-danger
+                            {% endif %}">
+                            {% if test.difficulty_level.value == 'beginner' %}Başlangıç
+                            {% elif test.difficulty_level.value == 'intermediate' %}Orta
+                            {% elif test.difficulty_level.value == 'advanced' %}İleri
+                            {% else %}Uzman
+                            {% endif %}
+                        </span>
+                    </div>
+                    {% if test.description %}
+                        <p class="text-muted mb-0">{{ test.description }}</p>
+                    {% endif %}
+                </div>
+                <div class="text-end">
+                    {% if current_user.role.value in ['super_admin', 'corporate_admin'] and (not test.company_id or test.company_id == current_user.company_id) %}
+                        <a href="#" class="btn btn-outline-primary btn-sm me-2">
+                            <i class="fas fa-edit me-1"></i>Düzenle
+                        </a>
+                    {% endif %}
+                    <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary btn-sm">
+                        <i class="fas fa-arrow-left me-1"></i>Geri
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Test Information -->
+        <div class="col-lg-8 mb-4">
+            {% if user_result %}
+                <!-- Test Already Completed -->
+                <div class="card shadow mb-4">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-check-circle me-2"></i>Test Tamamlandı
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row text-center">
+                            <div class="col-md-3 mb-3">
+                                <h4 class="text-success mb-0">%{{ "%.0f"|format(user_result.percentage) }}</h4>
+                                <small class="text-muted">Başarı Oranı</small>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <h4 class="text-info mb-0">{{ user_result.correct_answers }}/{{ user_result.total_questions }}</h4>
+                                <small class="text-muted">Doğru Cevap</small>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <h4 class="text-warning mb-0">{{ user_result.time_taken_minutes or 'N/A' }}</h4>
+                                <small class="text-muted">Süre (dk)</small>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <h4 class="mb-0">
+                                    <span class="badge 
+                                        {% if user_result.percentage >= 90 %}bg-success
+                                        {% elif user_result.percentage >= 70 %}bg-info
+                                        {% elif user_result.percentage >= 60 %}bg-warning
+                                        {% elif user_result.percentage >= 50 %}bg-orange
+                                        {% else %}bg-danger
+                                        {% endif %}">
+                                        {{ user_result.competency_level }}
+                                    </span>
+                                </h4>
+                                <small class="text-muted">Yetkinlik</small>
+                            </div>
+                        </div>
+                        <div class="text-center mt-3">
+                            <a href="{{ url_for('test_result', result_id=user_result.id) }}" class="btn btn-primary">
+                                <i class="fas fa-chart-bar me-2"></i>Detaylı Sonuç
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            {% else %}
+                <!-- Test Start Card -->
+                <div class="card shadow mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-play-circle me-2"></i>Test Başlat
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-3">
+                            <div class="col-md-3 text-center">
+                                <i class="fas fa-questions-circle text-primary fa-2x mb-2"></i>
+                                <h5>{{ test.total_questions }}</h5>
+                                <small class="text-muted">Soru</small>
+                            </div>
+                            <div class="col-md-3 text-center">
+                                <i class="fas fa-clock text-info fa-2x mb-2"></i>
+                                <h5>{{ test.duration_minutes }}</h5>
+                                <small class="text-muted">Dakika</small>
+                            </div>
+                            <div class="col-md-3 text-center">
+                                <i class="fas fa-target text-warning fa-2x mb-2"></i>
+                                <h5>{{ test.passing_score }}%</h5>
+                                <small class="text-muted">Geçme Puanı</small>
+                            </div>
+                            <div class="col-md-3 text-center">
+                                <i class="fas fa-trophy text-success fa-2x mb-2"></i>
+                                <h5>{{ questions|sum(attribute='points') }}</h5>
+                                <small class="text-muted">Toplam Puan</small>
+                            </div>
+                        </div>
+                        
+                        {% if test.expiry_date and test.expiry_date < moment.utcnow() %}
+                            <div class="alert alert-danger">
+                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                Bu testin süresi dolmuş.
+                            </div>
+                        {% elif not test.is_active %}
+                            <div class="alert alert-warning">
+                                <i class="fas fa-pause-circle me-2"></i>
+                                Bu test şu anda aktif değil.
+                            </div>
+                        {% else %}
+                            <div class="alert alert-info">
+                                <i class="fas fa-info-circle me-2"></i>
+                                <strong>Dikkat:</strong> Teste başladığınızda süre başlar ve test tamamlanana kadar devam eder. 
+                                Sayfayı kapatırsanız test otomatik olarak teslim edilir.
+                            </div>
+                            
+                            <div class="text-center">
+                                <button type="button" class="btn btn-success btn-lg" id="startTestBtn" onclick="startTest()">
+                                    <i class="fas fa-play me-2"></i>Teste Başla
+                                </button>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endif %}
+
+            <!-- Test Preview for Admins -->
+            {% if current_user.role.value in ['super_admin', 'corporate_admin'] and (not test.company_id or test.company_id == current_user.company_id) %}
+                <div class="card shadow">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-eye me-2"></i>Soru Önizleme
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        {% if questions %}
+                            <div class="accordion" id="questionsAccordion">
+                                {% for question in questions %}
+                                <div class="accordion-item">
+                                    <h2 class="accordion-header" id="heading{{ loop.index }}">
+                                        <button class="accordion-button collapsed" type="button" 
+                                                data-bs-toggle="collapse" data-bs-target="#collapse{{ loop.index }}">
+                                            <span class="badge bg-primary me-2">{{ loop.index }}</span>
+                                            {{ question.question_text[:100] }}...
+                                            <span class="badge bg-secondary ms-auto me-2">
+                                                {% if question.question_type.value == 'multiple_choice' %}Çoktan Seçmeli
+                                                {% elif question.question_type.value == 'fill_blank' %}Boşluk Doldurma
+                                                {% elif question.question_type.value == 'yes_no' %}Evet/Hayır
+                                                {% else %}Vaka Analizi
+                                                {% endif %}
+                                            </span>
+                                        </button>
+                                    </h2>
+                                    <div id="collapse{{ loop.index }}" class="accordion-collapse collapse" 
+                                         data-bs-parent="#questionsAccordion">
+                                        <div class="accordion-body">
+                                            <p><strong>Soru:</strong> {{ question.question_text }}</p>
+                                            
+                                            {% if question.question_type.value == 'multiple_choice' and question.options %}
+                                                {% set options = question.options|from_json %}
+                                                <div class="mb-3">
+                                                    <strong>Seçenekler:</strong>
+                                                    <ul class="list-unstyled ms-3">
+                                                        {% for key, value in options.items() %}
+                                                            <li>
+                                                                <strong>{{ key }})</strong> {{ value }}
+                                                                {% if key == question.correct_answer %}
+                                                                    <i class="fas fa-check text-success ms-1"></i>
+                                                                {% endif %}
+                                                            </li>
+                                                        {% endfor %}
+                                                    </ul>
+                                                </div>
+                                            {% endif %}
+                                            
+                                            <p><strong>Doğru Cevap:</strong> 
+                                                <span class="text-success">{{ question.correct_answer }}</span>
+                                            </p>
+                                            
+                                            {% if question.explanation %}
+                                                <p><strong>Açıklama:</strong> {{ question.explanation }}</p>
+                                            {% endif %}
+                                            
+                                            <p><strong>Puan:</strong> {{ question.points }}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="text-center py-4 text-muted">
+                                <i class="fas fa-question-circle fa-3x mb-3"></i>
+                                <h5>Bu testte henüz soru bulunmuyor</h5>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Test Details -->
+            <div class="card shadow mb-4">
+                <div class="card-header">
+                    <h6 class="m-0 font-weight-bold text-primary">Test Detayları</h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-2">
+                        <strong>Oluşturan:</strong>
+                        <div class="text-muted">{{ test.creator.full_name }}</div>
+                    </div>
+                    
+                    {% if test.company %}
+                        <div class="mb-2">
+                            <strong>Şirket:</strong>
+                            <div class="text-muted">{{ test.company.company_name }}</div>
+                        </div>
+                    {% endif %}
+                    
+                    <div class="mb-2">
+                        <strong>Oluşturulma:</strong>
+                        <div class="text-muted">{{ test.created_at.strftime('%d.%m.%Y %H:%M') }}</div>
+                    </div>
+                    
+                    {% if test.expiry_date %}
+                        <div class="mb-2">
+                            <strong>Son Geçerlilik:</strong>
+                            <div class="text-muted">{{ test.expiry_date.strftime('%d.%m.%Y') }}</div>
+                        </div>
+                    {% endif %}
+                    
+                    <div class="mb-2">
+                        <strong>Durum:</strong>
+                        <span class="badge bg-{{ 'success' if test.is_active else 'danger' }}">
+                            {{ 'Aktif' if test.is_active else 'Pasif' }}
+                        </span>
+                    </div>
+                    
+                    <div>
+                        <strong>Erişim:</strong>
+                        <span class="badge bg-{{ 'info' if test.is_public else 'warning' }}">
+                            {{ 'Herkese Açık' if test.is_public else 'Özel' }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Test Statistics (for admins) -->
+            {% if current_user.role.value in ['super_admin', 'corporate_admin'] %}
+                <div class="card shadow">
+                    <div class="card-header">
+                        <h6 class="m-0 font-weight-bold text-primary">İstatistikler</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Toplam Çözülme:</span>
+                            <span class="fw-bold">{{ test.test_results|length }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Ortalama Puan:</span>
+                            <span class="fw-bold">
+                                {% if test.test_results %}
+                                    %{{ "%.0f"|format(test.test_results|map(attribute='percentage')|list|sum / test.test_results|length) }}
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </span>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span>Başarı Oranı:</span>
+                            <span class="fw-bold text-success">
+                                {% if test.test_results %}
+                                    {% set passed = test.test_results|selectattr('percentage', '>=', test.passing_score)|list %}
+                                    %{{ "%.0f"|format((passed|length / test.test_results|length) * 100) }}
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function startTest() {
+    const startBtn = document.getElementById('startTestBtn');
+    const originalText = startBtn.innerHTML;
+    
+    startBtn.disabled = true;
+    startBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Başlatılıyor...';
+    
+    try {
+        const response = await fetch('{{ url_for("start_test", test_id=test.id) }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+            HR_TEST_SYSTEM.showAlert(data.message, 'success');
+            setTimeout(() => {
+                window.location.href = data.redirect;
+            }, 1000);
+        } else {
+            HR_TEST_SYSTEM.showAlert(data.error, 'danger');
+        }
+    } catch (error) {
+        console.error('Start test error:', error);
+        HR_TEST_SYSTEM.showAlert('Test başlatılırken hata oluştu', 'danger');
+    } finally {
+        startBtn.disabled = false;
+        startBtn.innerHTML = originalText;
+    }
+}
+</script>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.bg-orange {
+    background-color: #fd7e14 !important;
+}
+</style>
+{% endblock %}

@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+
+{% block title %}Ana Sayfa - İK Test Yönetim Sistemi{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section bg-gradient-primary text-white py-5">
+    <div class="container">
+        <div class="row align-items-center min-vh-50">
+            <div class="col-lg-8">
+                <h1 class="display-4 fw-bold mb-4" style="font-size: 100px; line-height: 1.1;">
+                    Yetkinlik ve becerilerinizi değerlendirmenin en kolay yolu
+                </h1>
+                <p class="lead mb-4 fs-5">
+                    İşe alım süreçlerinde adayların yetkinlik ve becerilerini ölçmek için 
+                    geliştirilmiş profesyonel test yönetim sistemi
+                </p>
+                <div class="d-flex flex-wrap gap-3">
+                    {% if not current_user.is_authenticated %}
+                        <a href="{{ url_for('register') }}" class="btn btn-light btn-lg px-4 py-3">
+                            <i class="fas fa-user-plus me-2"></i>Hemen Başla
+                        </a>
+                        <a href="{{ url_for('login') }}" class="btn btn-outline-light btn-lg px-4 py-3">
+                            <i class="fas fa-sign-in-alt me-2"></i>Giriş Yap
+                        </a>
+                    {% else %}
+                        <a href="{{ url_for('dashboard') }}" class="btn btn-light btn-lg px-4 py-3">
+                            <i class="fas fa-tachometer-alt me-2"></i>Dashboard'a Git
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="col-lg-4 text-center">
+                <div class="hero-image">
+                    <i class="fas fa-chart-line" style="font-size: 200px; opacity: 0.3;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section class="py-5">
+    <div class="container">
+        <div class="row text-center mb-5">
+            <div class="col-12">
+                <h2 class="display-5 fw-bold mb-3">Neden Bizim Sistemimizi Seçmelisiniz?</h2>
+                <p class="lead text-muted">Modern ve kullanıcı dostu arayüzümüzle test yönetimi artık çok kolay</p>
+            </div>
+        </div>
+        
+        <div class="row g-4">
+            <div class="col-lg-4 col-md-6">
+                <div class="feature-card h-100 p-4 border rounded-3 shadow-sm">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-building text-primary" style="font-size: 3rem;"></i>
+                    </div>
+                    <h4>Kurumsal Çözümler</h4>
+                    <p class="text-muted">
+                        Şirketiniz için özel test oluşturun, çalışanlarınızı değerlendirin ve 
+                        detaylı raporlar alın.
+                    </p>
+                    <ul class="list-unstyled">
+                        <li><i class="fas fa-check text-success me-2"></i>Özel test oluşturma</li>
+                        <li><i class="fas fa-check text-success me-2"></i>Çalışan yönetimi</li>
+                        <li><i class="fas fa-check text-success me-2"></i>Detaylı raporlama</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="col-lg-4 col-md-6">
+                <div class="feature-card h-100 p-4 border rounded-3 shadow-sm">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-user text-primary" style="font-size: 3rem;"></i>
+                    </div>
+                    <h4>Bireysel Değerlendirme</h4>
+                    <p class="text-muted">
+                        Kişisel gelişiminiz için hazır testlerden yararlanın ve 
+                        yetkinliklerinizi ölçün.
+                    </p>
+                    <ul class="list-unstyled">
+                        <li><i class="fas fa-check text-success me-2"></i>Hazır test kütüphanesi</li>
+                        <li><i class="fas fa-check text-success me-2"></i>Anında sonuç</li>
+                        <li><i class="fas fa-check text-success me-2"></i>Gelişim önerileri</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="col-lg-4 col-md-6">
+                <div class="feature-card h-100 p-4 border rounded-3 shadow-sm">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-chart-bar text-primary" style="font-size: 3rem;"></i>
+                    </div>
+                    <h4>Gelişmiş Raporlama</h4>
+                    <p class="text-muted">
+                        Detaylı analiz raporları ile performansınızı takip edin ve 
+                        gelişim alanlarınızı belirleyin.
+                    </p>
+                    <ul class="list-unstyled">
+                        <li><i class="fas fa-check text-success me-2"></i>Yüzdelik puanlama</li>
+                        <li><i class="fas fa-check text-success me-2"></i>Karşılaştırmalı analiz</li>
+                        <li><i class="fas fa-check text-success me-2"></i>PDF rapor çıktısı</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Test Types Section -->
+<section class="bg-light py-5">
+    <div class="container">
+        <div class="row text-center mb-5">
+            <div class="col-12">
+                <h2 class="display-5 fw-bold mb-3">Test Türleri</h2>
+                <p class="lead text-muted">Farklı ihtiyaçlarınız için çeşitli test formatları</p>
+            </div>
+        </div>
+        
+        <div class="row g-4">
+            <div class="col-lg-3 col-md-6">
+                <div class="test-type-card text-center p-4 bg-white rounded-3 shadow-sm h-100">
+                    <i class="fas fa-list-ul text-primary mb-3" style="font-size: 2.5rem;"></i>
+                    <h5>Çoktan Seçmeli</h5>
+                    <p class="text-muted small">Klasik test formatı ile hızlı değerlendirme</p>
+                </div>
+            </div>
+            
+            <div class="col-lg-3 col-md-6">
+                <div class="test-type-card text-center p-4 bg-white rounded-3 shadow-sm h-100">
+                    <i class="fas fa-edit text-primary mb-3" style="font-size: 2.5rem;"></i>
+                    <h5>Boşluk Doldurma</h5>
+                    <p class="text-muted small">Bilgi ve kavram testleri için ideal</p>
+                </div>
+            </div>
+            
+            <div class="col-lg-3 col-md-6">
+                <div class="test-type-card text-center p-4 bg-white rounded-3 shadow-sm h-100">
+                    <i class="fas fa-check-circle text-primary mb-3" style="font-size: 2.5rem;"></i>
+                    <h5>Evet/Hayır</h5>
+                    <p class="text-muted small">Hızlı karar verme becerilerini test edin</p>
+                </div>
+            </div>
+            
+            <div class="col-lg-3 col-md-6">
+                <div class="test-type-card text-center p-4 bg-white rounded-3 shadow-sm h-100">
+                    <i class="fas fa-briefcase text-primary mb-3" style="font-size: 2.5rem;"></i>
+                    <h5>Vaka Analizi</h5>
+                    <p class="text-muted small">Gerçek senaryolarla problem çözme</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Stats Section -->
+<section class="py-5">
+    <div class="container">
+        <div class="row text-center">
+            <div class="col-lg-3 col-md-6 mb-4">
+                <div class="stat-card">
+                    <h3 class="display-4 fw-bold text-primary">500+</h3>
+                    <p class="text-muted">Hazır Test</p>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6 mb-4">
+                <div class="stat-card">
+                    <h3 class="display-4 fw-bold text-primary">50+</h3>
+                    <p class="text-muted">Farklı Sektör</p>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6 mb-4">
+                <div class="stat-card">
+                    <h3 class="display-4 fw-bold text-primary">1000+</h3>
+                    <p class="text-muted">Aktif Kullanıcı</p>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6 mb-4">
+                <div class="stat-card">
+                    <h3 class="display-4 fw-bold text-primary">100+</h3>
+                    <p class="text-muted">Kurumsal Müşteri</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CTA Section -->
+<section class="bg-primary text-white py-5">
+    <div class="container text-center">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <h2 class="display-5 fw-bold mb-3">Hemen Başlayın!</h2>
+                <p class="lead mb-4">
+                    Yetkinliklerinizi değerlendirmeye bugün başlayın. 
+                    Ücretsiz kayıt olun ve test çözmeye başlayın.
+                </p>
+                {% if not current_user.is_authenticated %}
+                    <a href="{{ url_for('register') }}" class="btn btn-light btn-lg px-5 py-3">
+                        <i class="fas fa-rocket me-2"></i>Ücretsiz Başla
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.hero-section {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.min-vh-50 {
+    min-height: 50vh;
+}
+
+.feature-card {
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.feature-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.1) !important;
+}
+
+.test-type-card {
+    transition: transform 0.3s ease;
+}
+
+.test-type-card:hover {
+    transform: translateY(-3px);
+}
+
+.stat-card h3 {
+    margin-bottom: 0;
+}
+
+@media (max-width: 768px) {
+    .hero-section h1 {
+        font-size: 60px !important;
+    }
+}
+</style>
+{% endblock %}

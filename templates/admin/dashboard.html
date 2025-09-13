@@ -1,0 +1,268 @@
+{% extends "base.html" %}
+
+{% block title %}Süper Admin Dashboard - İK Test Yönetim Sistemi{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h3 mb-0">Süper Admin Dashboard</h1>
+                    <p class="text-muted mb-0">Sistem geneli yönetim ve kontrol paneli</p>
+                </div>
+                <div>
+                    <button class="btn btn-primary">
+                        <i class="fas fa-plus me-2"></i>Yeni Şirket Ekle
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                Toplam Şirket
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ total_companies }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-building fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                Toplam Kullanıcı
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ total_users }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-users fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-info shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                Toplam Test
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ total_tests }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-clipboard-list fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                Toplam Test Sonucu
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ total_results }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-chart-bar fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Content Row -->
+    <div class="row">
+        <!-- Recent Companies -->
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                    <h6 class="m-0 font-weight-bold text-primary">Son Kayıt Olan Şirketler</h6>
+                    <a href="#" class="btn btn-sm btn-primary">Tümünü Gör</a>
+                </div>
+                <div class="card-body">
+                    {% if recent_companies %}
+                        {% for company in recent_companies %}
+                        <div class="d-flex align-items-center mb-3 pb-3 border-bottom">
+                            <div class="avatar-sm bg-primary rounded-circle d-flex align-items-center justify-content-center me-3">
+                                <i class="fas fa-building text-white"></i>
+                            </div>
+                            <div class="flex-grow-1">
+                                <h6 class="mb-1">{{ company.company_name }}</h6>
+                                <p class="mb-0 text-muted small">
+                                    {{ company.sector }} • {{ company.created_at.strftime('%d.%m.%Y') }}
+                                </p>
+                            </div>
+                            <div>
+                                <span class="badge bg-{{ 'success' if company.is_active else 'danger' }}">
+                                    {{ 'Aktif' if company.is_active else 'Pasif' }}
+                                </span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted text-center py-4">Henüz şirket kaydı bulunmuyor.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Users -->
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                    <h6 class="m-0 font-weight-bold text-primary">Son Kayıt Olan Kullanıcılar</h6>
+                    <a href="#" class="btn btn-sm btn-primary">Tümünü Gör</a>
+                </div>
+                <div class="card-body">
+                    {% if recent_users %}
+                        {% for user in recent_users %}
+                        <div class="d-flex align-items-center mb-3 pb-3 border-bottom">
+                            <div class="avatar-sm bg-success rounded-circle d-flex align-items-center justify-content-center me-3">
+                                <i class="fas fa-user text-white"></i>
+                            </div>
+                            <div class="flex-grow-1">
+                                <h6 class="mb-1">{{ user.full_name }}</h6>
+                                <p class="mb-0 text-muted small">
+                                    {{ user.email }} • 
+                                    {% if user.role.value == 'super_admin' %}
+                                        <span class="badge bg-danger">Süper Admin</span>
+                                    {% elif user.role.value == 'corporate_admin' %}
+                                        <span class="badge bg-warning">Kurumsal Admin</span>
+                                    {% elif user.role.value == 'individual' %}
+                                        <span class="badge bg-info">Bireysel</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">Çalışan</span>
+                                    {% endif %}
+                                </p>
+                            </div>
+                            <div>
+                                <small class="text-muted">{{ user.created_at.strftime('%d.%m.%Y') }}</small>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted text-center py-4">Henüz kullanıcı kaydı bulunmuyor.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Management Cards -->
+    <div class="row">
+        <div class="col-lg-4 mb-4">
+            <div class="card bg-primary text-white shadow">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="card-title">Şirket Yönetimi</h5>
+                            <p class="card-text">Şirketleri ekle, düzenle ve yönet</p>
+                        </div>
+                        <i class="fas fa-building fa-3x opacity-50"></i>
+                    </div>
+                    <a href="#" class="btn btn-light btn-sm mt-2">
+                        <i class="fas fa-arrow-right me-1"></i>Yönet
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4 mb-4">
+            <div class="card bg-success text-white shadow">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="card-title">Kullanıcı Yönetimi</h5>
+                            <p class="card-text">Tüm kullanıcıları görüntüle ve yönet</p>
+                        </div>
+                        <i class="fas fa-users fa-3x opacity-50"></i>
+                    </div>
+                    <a href="#" class="btn btn-light btn-sm mt-2">
+                        <i class="fas fa-arrow-right me-1"></i>Yönet
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4 mb-4">
+            <div class="card bg-info text-white shadow">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="card-title">Sistem Ayarları</h5>
+                            <p class="card-text">Sektörler, departmanlar ve pozisyonlar</p>
+                        </div>
+                        <i class="fas fa-cogs fa-3x opacity-50"></i>
+                    </div>
+                    <a href="#" class="btn btn-light btn-sm mt-2">
+                        <i class="fas fa-arrow-right me-1"></i>Ayarlar
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.border-left-primary {
+    border-left: 0.25rem solid #4e73df !important;
+}
+
+.border-left-success {
+    border-left: 0.25rem solid #1cc88a !important;
+}
+
+.border-left-info {
+    border-left: 0.25rem solid #36b9cc !important;
+}
+
+.border-left-warning {
+    border-left: 0.25rem solid #f6c23e !important;
+}
+
+.text-gray-800 {
+    color: #5a5c69 !important;
+}
+
+.text-gray-300 {
+    color: #dddfeb !important;
+}
+
+.avatar-sm {
+    width: 40px;
+    height: 40px;
+}
+
+.opacity-50 {
+    opacity: 0.5;
+}
+</style>
+{% endblock %}

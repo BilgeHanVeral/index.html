@@ -1,0 +1,551 @@
+{% extends "base.html" %}
+
+{% block title %}{{ test.title }} - Test Çözme{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header with Timer -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-body py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h4 class="mb-0">{{ test.title }}</h4>
+                            <small class="text-muted">
+                                {{ test.total_questions }} soru • {{ test.duration_minutes }} dakika
+                            </small>
+                        </div>
+                        <div class="text-end">
+                            <div class="d-flex align-items-center">
+                                <div class="me-4">
+                                    <small class="text-muted d-block">Kalan Süre</small>
+                                    <h3 class="mb-0" id="timer">
+                                        <span id="timerDisplay">{{ "%.0f"|format(remaining_minutes) }}:00</span>
+                                    </h3>
+                                </div>
+                                <div>
+                                    <button type="button" class="btn btn-warning btn-sm me-2" onclick="saveProgress()">
+                                        <i class="fas fa-save me-1"></i>Kaydet
+                                    </button>
+                                    <button type="button" class="btn btn-danger btn-sm" onclick="submitTest()">
+                                        <i class="fas fa-paper-plane me-1"></i>Teslim Et
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Questions -->
+        <div class="col-lg-9">
+            <form id="testForm">
+                {% for question in questions %}
+                <div class="card shadow-sm mb-4 question-card" data-question-id="{{ question.id }}">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="badge bg-primary me-2">{{ loop.index }}</span>
+                            <span class="badge bg-secondary">
+                                {% if question.question_type.value == 'multiple_choice' %}Çoktan Seçmeli
+                                {% elif question.question_type.value == 'fill_blank' %}Boşluk Doldurma
+                                {% elif question.question_type.value == 'yes_no' %}Evet/Hayır
+                                {% else %}Vaka Analizi
+                                {% endif %}
+                            </span>
+                        </div>
+                        <div>
+                            <span class="badge bg-info">{{ question.points }} Puan</span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <h6 class="mb-3">{{ question.question_text }}</h6>
+                        
+                        {% if question.question_type.value == 'multiple_choice' %}
+                            {% set options = question.options|from_json %}
+                            <div class="row">
+                                {% for key, value in options.items() %}
+                                <div class="col-md-6 mb-2">
+                                    <div class="form-check">
+                                        <input class="form-check-input question-input" 
+                                               type="radio" 
+                                               name="question_{{ question.id }}" 
+                                               id="q{{ question.id }}_{{ key }}" 
+                                               value="{{ key }}"
+                                               {% if user_answers.get(question.id|string) == key %}checked{% endif %}>
+                                        <label class="form-check-label" for="q{{ question.id }}_{{ key }}">
+                                            <strong>{{ key }})</strong> {{ value }}
+                                        </label>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        
+                        {% elif question.question_type.value == 'yes_no' %}
+                            <div class="row">
+                                <div class="col-md-6 mb-2">
+                                    <div class="form-check">
+                                        <input class="form-check-input question-input" 
+                                               type="radio" 
+                                               name="question_{{ question.id }}" 
+                                               id="q{{ question.id }}_yes" 
+                                               value="Evet"
+                                               {% if user_answers.get(question.id|string) == 'Evet' %}checked{% endif %}>
+                                        <label class="form-check-label" for="q{{ question.id }}_yes">
+                                            <i class="fas fa-check text-success me-2"></i>Evet
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6 mb-2">
+                                    <div class="form-check">
+                                        <input class="form-check-input question-input" 
+                                               type="radio" 
+                                               name="question_{{ question.id }}" 
+                                               id="q{{ question.id }}_no" 
+                                               value="Hayır"
+                                               {% if user_answers.get(question.id|string) == 'Hayır' %}checked{% endif %}>
+                                        <label class="form-check-label" for="q{{ question.id }}_no">
+                                            <i class="fas fa-times text-danger me-2"></i>Hayır
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        
+                        {% elif question.question_type.value == 'case_study' %}
+                            <div class="alert alert-light mb-3">
+                                <i class="fas fa-briefcase text-primary me-2"></i>
+                                <strong>Vaka Analizi:</strong> Aşağıdaki senaryoyu dikkatli okuyun ve soruyu cevaplayın.
+                            </div>
+                            <div class="mb-3">
+                                <textarea class="form-control question-input" 
+                                          name="question_{{ question.id }}" 
+                                          rows="4" 
+                                          placeholder="Cevabınızı buraya yazın...">{{ user_answers.get(question.id|string, '') }}</textarea>
+                            </div>
+                        
+                        {% else %}
+                            <!-- Fill in the blank -->
+                            <div class="mb-3">
+                                <input type="text" 
+                                       class="form-control question-input" 
+                                       name="question_{{ question.id }}" 
+                                       placeholder="Cevabınızı buraya yazın..."
+                                       value="{{ user_answers.get(question.id|string, '') }}">
+                            </div>
+                        {% endif %}
+                        
+                        <!-- Answer Status -->
+                        <div class="answer-status mt-3">
+                            <small class="text-muted">
+                                <i class="fas fa-circle answer-indicator" id="indicator_{{ question.id }}"></i>
+                                <span id="status_{{ question.id }}">Cevaplanmadı</span>
+                            </small>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </form>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-3">
+            <!-- Progress -->
+            <div class="card shadow-sm mb-4 sticky-top" style="top: 20px;">
+                <div class="card-header">
+                    <h6 class="mb-0">
+                        <i class="fas fa-chart-pie me-2"></i>İlerleme
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Cevaplanmış:</span>
+                        <span><span id="answeredCount">0</span>/{{ questions|length }}</span>
+                    </div>
+                    <div class="progress mb-3" style="height: 8px;">
+                        <div class="progress-bar" id="progressBar" style="width: 0%"></div>
+                    </div>
+                    
+                    <!-- Question Navigation -->
+                    <div class="mb-3">
+                        <small class="text-muted mb-2 d-block">Sorulara Git:</small>
+                        <div class="question-nav">
+                            {% for question in questions %}
+                            <button type="button" 
+                                    class="btn btn-sm btn-outline-primary question-nav-btn me-1 mb-1" 
+                                    data-question="{{ loop.index }}"
+                                    data-question-id="{{ question.id }}"
+                                    onclick="scrollToQuestion({{ question.id }})">
+                                {{ loop.index }}
+                            </button>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    
+                    <div class="text-center">
+                        <button type="button" class="btn btn-success btn-sm w-100" onclick="submitTest()">
+                            <i class="fas fa-paper-plane me-1"></i>Testi Teslim Et
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Help -->
+            <div class="card shadow-sm">
+                <div class="card-header">
+                    <h6 class="mb-0">
+                        <i class="fas fa-question-circle me-2"></i>Yardım
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <ul class="list-unstyled small mb-0">
+                        <li class="mb-2">
+                            <i class="fas fa-circle text-danger me-2"></i>
+                            Kırmızı: Cevaplanmadı
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-circle text-success me-2"></i>
+                            Yeşil: Cevaplanmış
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-save me-2"></i>
+                            Cevaplarınız otomatik kaydedilir
+                        </li>
+                        <li>
+                            <i class="fas fa-clock me-2"></i>
+                            Süre bitince test otomatik teslim edilir
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Submit Confirmation Modal -->
+<div class="modal fade" id="submitModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Test Teslimi</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Testi teslim etmek istediğinizden emin misiniz?
+                </div>
+                <div class="row text-center">
+                    <div class="col-6">
+                        <h4 id="totalAnswered">0</h4>
+                        <small class="text-muted">Cevaplanmış</small>
+                    </div>
+                    <div class="col-6">
+                        <h4 id="totalUnanswered">{{ questions|length }}</h4>
+                        <small class="text-muted">Cevaplanmamış</small>
+                    </div>
+                </div>
+                <p class="mt-3 mb-0">
+                    <strong>Not:</strong> Teslim ettikten sonra test tekrar açılamaz ve cevaplar değiştirilemez.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">İptal</button>
+                <button type="button" class="btn btn-danger" onclick="confirmSubmit()">
+                    <i class="fas fa-paper-plane me-1"></i>Teslim Et
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let remainingSeconds = {{ remaining_minutes * 60 }};
+let timerInterval;
+let autoSaveInterval;
+
+document.addEventListener('DOMContentLoaded', function() {
+    initializeTest();
+});
+
+function initializeTest() {
+    // Start timer
+    startTimer();
+    
+    // Setup auto-save
+    setupAutoSave();
+    
+    // Setup answer tracking
+    setupAnswerTracking();
+    
+    // Update initial progress
+    updateProgress();
+    
+    // Prevent accidental page leave
+    window.addEventListener('beforeunload', function(e) {
+        if (!window.testSubmitted) {
+            e.preventDefault();
+            e.returnValue = 'Test devam ediyor. Sayfadan çıkarsanız test otomatik teslim edilir.';
+        }
+    });
+}
+
+function startTimer() {
+    timerInterval = setInterval(function() {
+        remainingSeconds--;
+        updateTimerDisplay();
+        
+        if (remainingSeconds <= 0) {
+            clearInterval(timerInterval);
+            autoSubmitTest();
+        } else if (remainingSeconds <= 300) { // 5 minutes warning
+            document.getElementById('timer').classList.add('text-danger');
+        }
+    }, 1000);
+}
+
+function updateTimerDisplay() {
+    const minutes = Math.floor(remainingSeconds / 60);
+    const seconds = remainingSeconds % 60;
+    const display = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+    document.getElementById('timerDisplay').textContent = display;
+}
+
+function setupAutoSave() {
+    autoSaveInterval = setInterval(saveProgress, 30000); // Save every 30 seconds
+    
+    // Save on input change
+    document.querySelectorAll('.question-input').forEach(input => {
+        input.addEventListener('change', function() {
+            saveAnswer(this);
+        });
+        
+        // For text inputs, save on blur
+        if (input.type === 'text' || input.tagName === 'TEXTAREA') {
+            input.addEventListener('blur', function() {
+                saveAnswer(this);
+            });
+        }
+    });
+}
+
+function setupAnswerTracking() {
+    document.querySelectorAll('.question-input').forEach(input => {
+        input.addEventListener('change', function() {
+            updateAnswerStatus(this);
+            updateProgress();
+        });
+    });
+    
+    // Initial status check
+    document.querySelectorAll('.question-card').forEach(card => {
+        const questionId = card.getAttribute('data-question-id');
+        checkAnswerStatus(questionId);
+    });
+}
+
+async function saveAnswer(input) {
+    const questionCard = input.closest('.question-card');
+    const questionId = questionCard.getAttribute('data-question-id');
+    const answer = getQuestionAnswer(questionId);
+    
+    try {
+        await fetch(`/api/test/{{ test.id }}/save-answer`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify({
+                question_id: questionId,
+                answer: answer
+            })
+        });
+    } catch (error) {
+        console.error('Save answer error:', error);
+    }
+}
+
+function saveProgress() {
+    // Save all current answers
+    document.querySelectorAll('.question-card').forEach(card => {
+        const questionId = card.getAttribute('data-question-id');
+        const inputs = card.querySelectorAll('.question-input');
+        
+        inputs.forEach(input => {
+            if ((input.type === 'radio' && input.checked) || 
+                input.type === 'text' || 
+                input.tagName === 'TEXTAREA') {
+                saveAnswer(input);
+            }
+        });
+    });
+    
+    HR_TEST_SYSTEM.showAlert('İlerleme kaydedildi', 'info', 2000);
+}
+
+function getQuestionAnswer(questionId) {
+    const card = document.querySelector(`[data-question-id="${questionId}"]`);
+    const radioInputs = card.querySelectorAll('input[type="radio"]');
+    const textInput = card.querySelector('input[type="text"]');
+    const textareaInput = card.querySelector('textarea');
+    
+    if (radioInputs.length > 0) {
+        const checked = card.querySelector('input[type="radio"]:checked');
+        return checked ? checked.value : '';
+    } else if (textInput) {
+        return textInput.value;
+    } else if (textareaInput) {
+        return textareaInput.value;
+    }
+    
+    return '';
+}
+
+function updateAnswerStatus(input) {
+    const questionCard = input.closest('.question-card');
+    const questionId = questionCard.getAttribute('data-question-id');
+    checkAnswerStatus(questionId);
+}
+
+function checkAnswerStatus(questionId) {
+    const answer = getQuestionAnswer(questionId);
+    const indicator = document.getElementById(`indicator_${questionId}`);
+    const status = document.getElementById(`status_${questionId}`);
+    const navBtn = document.querySelector(`[data-question-id="${questionId}"]`);
+    
+    if (answer && answer.trim()) {
+        indicator.className = 'fas fa-circle text-success';
+        status.textContent = 'Cevaplanmış';
+        if (navBtn) {
+            navBtn.classList.remove('btn-outline-primary');
+            navBtn.classList.add('btn-success');
+        }
+    } else {
+        indicator.className = 'fas fa-circle text-danger';
+        status.textContent = 'Cevaplanmadı';
+        if (navBtn) {
+            navBtn.classList.remove('btn-success');
+            navBtn.classList.add('btn-outline-primary');
+        }
+    }
+}
+
+function updateProgress() {
+    const totalQuestions = document.querySelectorAll('.question-card').length;
+    let answeredCount = 0;
+    
+    document.querySelectorAll('.question-card').forEach(card => {
+        const questionId = card.getAttribute('data-question-id');
+        const answer = getQuestionAnswer(questionId);
+        if (answer && answer.trim()) {
+            answeredCount++;
+        }
+    });
+    
+    const percentage = (answeredCount / totalQuestions) * 100;
+    
+    document.getElementById('answeredCount').textContent = answeredCount;
+    document.getElementById('progressBar').style.width = `${percentage}%`;
+    
+    // Update modal
+    document.getElementById('totalAnswered').textContent = answeredCount;
+    document.getElementById('totalUnanswered').textContent = totalQuestions - answeredCount;
+}
+
+function scrollToQuestion(questionId) {
+    const card = document.querySelector(`[data-question-id="${questionId}"]`);
+    if (card) {
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+}
+
+function submitTest() {
+    updateProgress();
+    const modal = new bootstrap.Modal(document.getElementById('submitModal'));
+    modal.show();
+}
+
+async function confirmSubmit() {
+    window.testSubmitted = true;
+    
+    // Clear intervals
+    clearInterval(timerInterval);
+    clearInterval(autoSaveInterval);
+    
+    // Collect all answers
+    const answers = {};
+    document.querySelectorAll('.question-card').forEach(card => {
+        const questionId = card.getAttribute('data-question-id');
+        const answer = getQuestionAnswer(questionId);
+        if (answer) {
+            answers[questionId] = answer;
+        }
+    });
+    
+    try {
+        const response = await fetch(`/test/{{ test.id }}/submit`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify({ answers: answers })
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+            HR_TEST_SYSTEM.showAlert(data.message, 'success');
+            setTimeout(() => {
+                window.location.href = data.redirect;
+            }, 1500);
+        } else {
+            HR_TEST_SYSTEM.showAlert(data.error, 'danger');
+            window.testSubmitted = false;
+        }
+    } catch (error) {
+        console.error('Submit test error:', error);
+        HR_TEST_SYSTEM.showAlert('Test teslim edilirken hata oluştu', 'danger');
+        window.testSubmitted = false;
+    }
+}
+
+function autoSubmitTest() {
+    HR_TEST_SYSTEM.showAlert('Süre doldu! Test otomatik teslim ediliyor...', 'warning');
+    setTimeout(confirmSubmit, 2000);
+}
+</script>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.answer-indicator {
+    font-size: 8px;
+    vertical-align: middle;
+}
+
+.question-nav-btn {
+    width: 35px;
+    height: 35px;
+}
+
+.question-nav-btn.btn-success {
+    color: white;
+}
+
+.sticky-top {
+    position: sticky !important;
+}
+
+@media (max-width: 768px) {
+    .sticky-top {
+        position: relative !important;
+    }
+}
+</style>
+{% endblock %}
